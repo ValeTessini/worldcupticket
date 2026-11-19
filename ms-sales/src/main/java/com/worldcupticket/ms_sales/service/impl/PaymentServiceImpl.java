@@ -3,6 +3,7 @@ package com.worldcupticket.ms_sales.service.impl;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.mercadopago.client.payment.PaymentClient;
@@ -20,38 +21,58 @@ import com.worldcupticket.ms_sales.dto.PaymentResponseDTO;
 import com.worldcupticket.ms_sales.service.OrderService;
 import com.worldcupticket.ms_sales.service.PaymentService;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class PaymentServiceImpl implements PaymentService {
 
 	private final OrderService orderService;
 
+	@Value("${app.public-url}")
+	private String publicUrl;
+
+	@Value("${app.frontend-url}")
+	private String frontendUrl;
+
+	@Value("${app.currency:ARS}")
+	private String currency;
+
+	@Value("${app.mercadopago.sandbox:true}")
+	private boolean sandbox;
+
 	@Override
 	public PaymentResponseDTO createPaymentPreference(OrderResponseDTO order) throws MPException, MPApiException {
 
-	    List<PreferenceItemRequest> items = order.items().stream()
-					.map(this::toPreferenceItemRequest)
-					.toList();
+		List<PreferenceItemRequest> items = order.items().stream()
+				.map(this::toPreferenceItemRequest)
+				.toList();
 
-		//Aca va la URL del sitio web al que redirigir al usuario despues de realizar el pago
+		String frontend = trimTrailingSlash(frontendUrl);
+
 		PreferenceBackUrlsRequest backUrls = PreferenceBackUrlsRequest.builder()
-				.success("https://www.example.com/success")
-				.failure("https://www.example.com/failure")
-				.pending("https://www.example.com/pending")
+				.success(frontend + "/payment/success")
+				.failure(frontend + "/payment/failure")
+				.pending(frontend + "/payment/pending")
 				.build();
 
-		//Aca va la URL a la que MercadoPago va a mandar el webhook cuando el pago se procese
+		String notificationUrl = trimTrailingSlash(publicUrl) + "/api/sales/payments/webhooks/mercadopago";
+
 		PreferenceRequest preferenceRequest = PreferenceRequest.builder()
 				.items(items)
 				.backUrls(backUrls)
 				.externalReference(order.id().toString())
-				.notificationUrl("https://www.example.com/notifications")
+				.notificationUrl(notificationUrl)
 				.build();
 
 		Preference preference = new PreferenceClient().create(preferenceRequest);
-		return new PaymentResponseDTO(preference.getInitPoint());
+
+		String initPoint = sandbox ? preference.getSandboxInitPoint() : preference.getInitPoint();
+		if (initPoint == null || initPoint.isBlank()) {
+			initPoint = preference.getInitPoint();
+		}
+
+		return new PaymentResponseDTO(initPoint);
 	}
 
 	private PreferenceItemRequest toPreferenceItemRequest(OrderItemResponseDTO item) {
@@ -60,31 +81,56 @@ public class PaymentServiceImpl implements PaymentService {
 				.title("Partido " + item.matchId() + " - Sector " + item.sectorId())
 				.quantity(item.quantity())
 				.unitPrice(item.unitPrice())
+				.currencyId(currency)
 				.build();
 	}
 
 	@Override
 	public void processMercadoPagoWebHook(Map<String, Object> payload) throws MPException, MPApiException {
-	    String type = (String) payload.get("type");
+		Object typeValue = payload.get("type") != null ? payload.get("type") : payload.get("topic");
+		String type = typeValue != null ? typeValue.toString() : "";
 
-	    if (!"payment".equals(type)) {
-	        return;
-	    }
+		if (!"payment".equals(type)) {
+			return;
+		}
 
-		Map<String, Object> data = (Map<String, Object>) payload.get("data");
-		Long paymentId = Long.parseLong((String) data.get("id"));
+		Object dataValue = payload.get("data");
+		if (!(dataValue instanceof Map<?, ?> data)) {
+			return;
+		}
+
+		Object idValue = data.get("id");
+		if (idValue == null) {
+			return;
+		}
+
+		Long paymentId = idValue instanceof Number number
+				? number.longValue()
+				: Long.parseLong(idValue.toString());
 
 		PaymentClient paymentClient = new PaymentClient();
 		Payment payment = paymentClient.get(paymentId);
-		Long orderId = Long.parseLong(payment.getExternalReference());
-		String status = payment.getStatus(); // "approved", "rejected", "pending", etc.
+
+		String externalReference = payment.getExternalReference();
+		if (externalReference == null || externalReference.isBlank()) {
+			return;
+		}
+
+		Long orderId = Long.parseLong(externalReference);
+		String status = payment.getStatus();
 
 		if ("approved".equals(status)) {
 			orderService.completeOrder(orderId);
-		}
-		else if ("rejected".equals(status)) {
+		} else if ("rejected".equals(status) || "cancelled".equals(status)) {
 			orderService.cancelOrder(orderId);
 		}
+	}
+
+	private String trimTrailingSlash(String value) {
+		if (value == null) {
+			return "";
+		}
+		return value.endsWith("/") ? value.substring(0, value.length() - 1) : value;
 	}
 
 }

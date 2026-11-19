@@ -8,5 +8,6 @@ public interface TicketService {
 
     List<TicketResponseDTO> getMyTickets(Long userId);
     byte[] getTicketQr(Long ticketId, Long userId);
+    byte[] getTicketPdf(Long ticketId, Long userId);
 
 }

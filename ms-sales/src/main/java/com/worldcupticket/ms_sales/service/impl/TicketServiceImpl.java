@@ -2,6 +2,7 @@ package com.worldcupticket.ms_sales.service.impl;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,15 @@ import com.google.zxing.WriterException;
 import com.google.zxing.client.j2se.MatrixToImageWriter;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
+import com.lowagie.text.Chunk;
+import com.lowagie.text.Document;
+import com.lowagie.text.DocumentException;
+import com.lowagie.text.Element;
+import com.lowagie.text.Font;
+import com.lowagie.text.Image;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.pdf.PdfWriter;
 import com.worldcupticket.ms_sales.domain.Order;
 import com.worldcupticket.ms_sales.domain.OrderItem;
 import com.worldcupticket.ms_sales.dto.MatchCatalogDTO;
@@ -60,6 +70,18 @@ public class TicketServiceImpl implements TicketService {
 
     @Override
     public byte[] getTicketQr(Long ticketId, Long userId) {
+        OrderItem item = getCompletedTicket(ticketId, userId);
+        return generateQr(buildQrPayload(item));
+    }
+
+    @Override
+    public byte[] getTicketPdf(Long ticketId, Long userId) {
+        OrderItem item = getCompletedTicket(ticketId, userId);
+        TicketResponseDTO ticket = toTicketResponseDTO(item, getMatchFromCatalog(item.getMatchId()));
+        return generatePdf(item, ticket);
+    }
+
+    private OrderItem getCompletedTicket(Long ticketId, Long userId) {
         OrderItem item = orderItemRepository.findById(ticketId)
             .orElseThrow(() -> new RuntimeException("Ticket not found"));
 
@@ -70,7 +92,7 @@ public class TicketServiceImpl implements TicketService {
             throw new RuntimeException("Ticket is not available yet");
         }
 
-        return generateQr(buildQrPayload(item));
+        return item;
     }
 
     private TicketResponseDTO toTicketResponseDTO(OrderItem item, MatchCatalogDTO match) {
@@ -95,6 +117,54 @@ public class TicketServiceImpl implements TicketService {
             item.getQuantity(),
             "/api/sales/tickets/" + item.getId() + "/qr"
         );
+    }
+
+    private byte[] generatePdf(OrderItem item, TicketResponseDTO ticket) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        Document document = new Document(PageSize.A4, 48, 48, 48, 48);
+
+        try {
+            PdfWriter.getInstance(document, out);
+            document.open();
+
+            Font titleFont = new Font(Font.HELVETICA, 22, Font.BOLD);
+            Font subtitleFont = new Font(Font.HELVETICA, 12, Font.NORMAL);
+            Font labelFont = new Font(Font.HELVETICA, 11, Font.BOLD);
+            Font valueFont = new Font(Font.HELVETICA, 11, Font.NORMAL);
+
+            document.add(new Paragraph("WorldCupTicket", titleFont));
+            document.add(new Paragraph("Entrada oficial - " + ticket.stage(), subtitleFont));
+            document.add(new Paragraph(" "));
+
+            addPdfField(document, "Orden", ticket.orderId().toString(), labelFont, valueFont);
+            addPdfField(document, "Entrada", ticket.ticketId().toString(), labelFont, valueFont);
+            addPdfField(document, "Partido", ticket.localTeam() + " vs " + ticket.awayTeam(), labelFont, valueFont);
+            addPdfField(document, "Sede", ticket.stadiumName() + " - " + ticket.city(), labelFont, valueFont);
+            addPdfField(document, "Fecha",
+                    ticket.date().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")), labelFont, valueFont);
+            addPdfField(document, "Sector", ticket.sectorName(), labelFont, valueFont);
+            addPdfField(document, "Cantidad", ticket.quantity().toString(), labelFont, valueFont);
+
+            document.add(new Paragraph(" "));
+            Image qr = Image.getInstance(generateQr(buildQrPayload(item)));
+            qr.scaleToFit(180, 180);
+            qr.setAlignment(Element.ALIGN_CENTER);
+            document.add(qr);
+        } catch (Exception ex) {
+            throw new IllegalStateException("Error generando PDF de la entrada", ex);
+        } finally {
+            document.close();
+        }
+
+        return out.toByteArray();
+    }
+
+    private void addPdfField(Document document, String label, String value, Font labelFont, Font valueFont)
+            throws DocumentException {
+        Paragraph paragraph = new Paragraph();
+        paragraph.add(new Chunk(label + ": ", labelFont));
+        paragraph.add(new Chunk(value, valueFont));
+        document.add(paragraph);
     }
 
     private String buildQrPayload(OrderItem item) {

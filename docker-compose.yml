@@ -1,17 +1,58 @@
 services:
   postgres-db:
-    image: postgres
+    image: postgres:16-alpine
+    env_file: .env
     environment:
-      POSTGRES_PASSWORD: admin
-      POSTGRES_USER: admin
       POSTGRES_DB: ms_users_db
     ports:
       - "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d ms_users_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   mongo-db:
     image: mongo:7.0.28
+    env_file: .env
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+      MONGO_INITDB_DATABASE: ms_catalog_db
     ports:
       - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok' -u $$MONGO_INITDB_ROOT_USERNAME -p $$MONGO_INITDB_ROOT_PASSWORD --authenticationDatabase admin | grep 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
 
   eureka-server:
     build: ./eureka-server
@@ -20,40 +61,78 @@ services:
 
   ms-users:
     build: ./ms-users
+    env_file: .env
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/ms_users_db
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://eureka-server:8761/eureka/
     ports:
       - "8081:8081"
     depends_on:
-      - postgres-db
-      - eureka-server
+      postgres-db:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
 
   ms-catalog:
     build: ./ms-catalog
+    env_file: .env
+    environment:
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://eureka-server:8761/eureka/
     ports:
       - "8082:8082"
     depends_on:
-      - mongo-db
-      - eureka-server
-
-  gateway:
-    build: ./gateway
-    ports:
-      - "8080:8080"
-    depends_on:
-      - eureka-server
+      mongo-db:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
 
   ms-sales:
     build: ./ms-sales
+    env_file: .env
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/ms_sales_db
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS}
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://eureka-server:8761/eureka/
     ports:
       - "8083:8083"
     depends_on:
-      - postgres-db
-      - eureka-server
+      postgres-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
 
-  rabbitmq:
-    image: rabbitmq:3-management
+  ms-notifications:
+    build: ./ms-notifications
+    env_file: .env
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS}
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://eureka-server:8761/eureka/
     ports:
-      - "5672:5672" # puerto AMQP
-      - "15672:15672" # puerto de management
+      - "8085:8085"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mailhog:
+        condition: service_started
+      eureka-server:
+        condition: service_started
+
+  gateway:
+    build: ./gateway
+    env_file: .env
+    environment:
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://eureka-server:8761/eureka/
+    ports:
+      - "8080:8080"
+    depends_on:
+      eureka-server:
+        condition: service_started
+
+volumes:
+  postgres-data:
+  mongo-data:
+  rabbitmq-data:

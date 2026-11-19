@@ -7,6 +7,7 @@ import java.util.List;
 import com.worldcupticket.ms_sales.enums.Status;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -30,14 +31,17 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private Long userId;
+    @Column(name = "user_email")
+    private String userEmail;
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
     private List<OrderItem> items;
     private Status status;
     private BigDecimal price;
     private LocalDateTime expiresAt;
 
-    public Order(Long userId, List<OrderItem> items, Status status, BigDecimal price) {
+    public Order(Long userId, String userEmail, List<OrderItem> items, Status status, BigDecimal price) {
         this.userId = userId;
+        this.userEmail = userEmail;
         this.items = items;
         this.status = status;
         this.price = price;

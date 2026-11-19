@@ -21,7 +21,7 @@ public class OrderExpirationScheduler {
     private final OrderRepository orderRepository;
     private final OrderService orderService;
 
-    @Scheduled(fixedRate = 60000) // every 60 seconds
+    @Scheduled(fixedRate = 5000)
     @Transactional
     public void checkOrderExpiration() {
         List<Order> expiredOrders = orderRepository.findByStatusAndExpiresAtBefore(Status.PENDING, LocalDateTime.now());

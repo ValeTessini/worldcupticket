@@ -7,10 +7,12 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 
+import com.worldcupticket.ms_sales.client.UserClient;
 import com.worldcupticket.ms_sales.domain.Order;
 import com.worldcupticket.ms_sales.domain.OrderItem;
 import com.worldcupticket.ms_sales.dto.MatchCatalogDTO;
@@ -18,25 +20,34 @@ import com.worldcupticket.ms_sales.dto.OrderItemRequestDTO;
 import com.worldcupticket.ms_sales.dto.OrderRequestDTO;
 import com.worldcupticket.ms_sales.dto.OrderResponseDTO;
 import com.worldcupticket.ms_sales.enums.Status;
+import com.worldcupticket.ms_sales.messaging.OrderEventPublisher;
 import com.worldcupticket.ms_sales.repository.OrderRepository;
 import com.worldcupticket.ms_sales.service.OrderItemService;
 import com.worldcupticket.ms_sales.service.OrderService;
 import com.worldcupticket.ms_sales.service.StockService;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
 
     private final RestTemplate restTemplate;
     private final OrderRepository orderRepository;
     private final StockService stockService;
     private final OrderItemService orderItemService;
+    private final UserClient userClient;
+    private final OrderEventPublisher orderEventPublisher;
+
+    @Value("${app.reservation-ttl-seconds:40}")
+    private long reservationTtlSeconds;
+
+    @Value("${app.frontend-url}")
+    private String frontendUrl;
 
     @Override
 	@Transactional
-	public OrderResponseDTO createOrder(OrderRequestDTO orderRequestDTO, Long userId) {
+	public OrderResponseDTO createOrder(OrderRequestDTO orderRequestDTO, Long userId, String authorization) {
 
 		List<OrderItemRequestDTO> cartItems = orderRequestDTO.items();
 		if (cartItems == null || cartItems.isEmpty()) {
@@ -52,11 +63,13 @@ public class OrderServiceImpl implements OrderService {
 			.distinct()
 			.collect(Collectors.toMap(Function.identity(), this::getMatchFromCatalog));
 
-	    Order order = new Order(userId, List.of(), Status.PENDING, BigDecimal.ZERO);
+		String userEmail = userClient.getCurrentUserEmail(authorization);
+
+	    Order order = new Order(userId, userEmail, List.of(), Status.PENDING, BigDecimal.ZERO);
 	    List<OrderItem> orderItems = orderItemService.buildOrderItems(order, cartItems, catalogByMatchId);
 		order.setItems(orderItems);
 		order.setPrice(calculateTotalPrice(orderItems));
-		order.setExpiresAt(LocalDateTime.now().plusMinutes(15));
+		order.setExpiresAt(LocalDateTime.now().plusSeconds(reservationTtlSeconds));
 
 	    return OrderResponseDTO.from(orderRepository.save(order));
 	}
@@ -82,21 +95,35 @@ public class OrderServiceImpl implements OrderService {
 
 	@Override
 	@Transactional
-	public void completeOrder(Long orderId) {
+	public boolean completeOrder(Long orderId) {
 
 	    Order order = orderRepository.findById(orderId).orElseThrow(() -> new RuntimeException("Order not found"));
+	    if (order.getStatus() == Status.COMPLETED) {
+	        return false;
+	    }
 	    if(order.getStatus() != Status.PENDING) {
             throw new RuntimeException("Order is not pending");
         }
 
 		order.setStatus(Status.COMPLETED);
 		orderRepository.save(order);
+
+		String email = order.getUserEmail();
+		if (email != null && !email.isBlank()) {
+			String ticketUrl = trimTrailingSlash(frontendUrl) + "/tickets";
+			orderEventPublisher.publishOrderConfirmed(order.getId(), email, "Cliente", ticketUrl);
+		}
+
+		return true;
 	}
 
 	@Override
 	@Transactional
 	public void cancelOrder(Long orderId) {
 	    Order order = orderRepository.findById(orderId).orElseThrow(() -> new RuntimeException("Order not found"));
+	    if (order.getStatus() == Status.CANCELLED) {
+	        return;
+	    }
 	    if(order.getStatus() != Status.PENDING) {
             throw new RuntimeException("Order is not pending");
         }
@@ -121,6 +148,13 @@ public class OrderServiceImpl implements OrderService {
 	private MatchCatalogDTO getMatchFromCatalog(String matchId) {
 	    String url = "http://ms-catalog/api/catalog/matches/" + matchId;
 	    return restTemplate.getForObject(url, MatchCatalogDTO.class);
+	}
+
+	private String trimTrailingSlash(String value) {
+		if (value == null) {
+			return "";
+		}
+		return value.endsWith("/") ? value.substring(0, value.length() - 1) : value;
 	}
 
 }

@@ -33,4 +33,13 @@ public class TicketController {
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(qr);
     }
 
+    @GetMapping(value = "/{ticketId}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> getTicketPdf(@PathVariable Long ticketId, Authentication authentication) {
+        byte[] pdf = ticketService.getTicketPdf(ticketId, Long.parseLong(authentication.getName()));
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header("Content-Disposition", "attachment; filename=\"ticket-" + ticketId + ".pdf\"")
+                .body(pdf);
+    }
+
 }

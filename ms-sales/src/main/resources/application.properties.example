@@ -21,3 +21,4 @@ eureka.client.service-url.defaultZone=http://eureka-server:8761/eureka/
 
 #Mercado Pago configuration
 mercadopago.access-token=
+mercadopago.webhook-secret=

@@ -28,5 +28,18 @@ public class Match {
     private String awayTeamId;
     private LocalDateTime date;
     private MatchStage stage;
+    private Boolean salesEnabled = Boolean.TRUE;
+
+    public Match(String id, String stadiumId, List<MatchSector> sectorsPrice, String localTeamId, String awayTeamId,
+            LocalDateTime date, MatchStage stage) {
+        this.id = id;
+        this.stadiumId = stadiumId;
+        this.sectorsPrice = sectorsPrice;
+        this.localTeamId = localTeamId;
+        this.awayTeamId = awayTeamId;
+        this.date = date;
+        this.stage = stage;
+        this.salesEnabled = Boolean.TRUE;
+    }
 
 }

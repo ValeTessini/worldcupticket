@@ -20,6 +20,7 @@ import com.worldcupticket.ms_sales.dto.OrderItemRequestDTO;
 import com.worldcupticket.ms_sales.dto.OrderRequestDTO;
 import com.worldcupticket.ms_sales.dto.OrderResponseDTO;
 import com.worldcupticket.ms_sales.enums.Status;
+import com.worldcupticket.ms_sales.exception.SalesPausedException;
 import com.worldcupticket.ms_sales.messaging.OrderEventPublisher;
 import com.worldcupticket.ms_sales.repository.OrderRepository;
 import com.worldcupticket.ms_sales.service.OrderItemService;
@@ -62,6 +63,12 @@ public class OrderServiceImpl implements OrderService {
 			.map(OrderItemRequestDTO::matchId)
 			.distinct()
 			.collect(Collectors.toMap(Function.identity(), this::getMatchFromCatalog));
+
+		boolean salesPaused = catalogByMatchId.values().stream()
+			.anyMatch(match -> Boolean.FALSE.equals(match.salesEnabled()));
+		if (salesPaused) {
+			throw new SalesPausedException();
+		}
 
 		String userEmail = userClient.getCurrentUserEmail(authorization);
 

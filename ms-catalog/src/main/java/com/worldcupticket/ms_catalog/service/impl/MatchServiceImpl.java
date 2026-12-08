@@ -5,7 +5,9 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.worldcupticket.ms_catalog.domain.Match;
+import com.worldcupticket.ms_catalog.domain.MatchSector;
 import com.worldcupticket.ms_catalog.dto.MatchDTO;
+import com.worldcupticket.ms_catalog.dto.MatchRequestDTO;
 import com.worldcupticket.ms_catalog.dto.MatchSectorDTO;
 import com.worldcupticket.ms_catalog.dto.StadiumDTO;
 import com.worldcupticket.ms_catalog.dto.TeamDTO;
@@ -41,6 +43,59 @@ public class MatchServiceImpl implements MatchService {
         return matchRepository.findById(id).map(this::toDTO).orElseThrow(() -> new RuntimeException("Match not found"));
     }
 
+    @Override
+    public MatchDTO createMatch(MatchRequestDTO request) {
+        validateRequest(request);
+        Match match = new Match();
+        applyRequest(match, request);
+        return toDTO(matchRepository.save(match));
+    }
+
+    @Override
+    public MatchDTO updateMatch(String id, MatchRequestDTO request) {
+        validateRequest(request);
+        Match match = findMatch(id);
+        applyRequest(match, request);
+        return toDTO(matchRepository.save(match));
+    }
+
+    @Override
+    public MatchDTO setSalesEnabled(String id, boolean enabled) {
+        Match match = findMatch(id);
+        match.setSalesEnabled(enabled);
+        return toDTO(matchRepository.save(match));
+    }
+
+    @Override
+    public void deleteMatch(String id) {
+        Match match = findMatch(id);
+        matchRepository.delete(match);
+    }
+
+    private void validateRequest(MatchRequestDTO request) {
+        stadiumService.getStadiumById(request.stadiumId());
+        teamService.getTeamById(request.localTeamId());
+        teamService.getTeamById(request.awayTeamId());
+    }
+
+    private void applyRequest(Match match, MatchRequestDTO request) {
+        match.setStadiumId(request.stadiumId());
+        match.setLocalTeamId(request.localTeamId());
+        match.setAwayTeamId(request.awayTeamId());
+        match.setDate(request.date());
+        match.setStage(request.stage());
+        match.setSalesEnabled(request.salesEnabled() == null ? Boolean.TRUE : request.salesEnabled());
+        match.setSectorsPrice(request.sectorsPrice() == null
+                ? List.of()
+                : request.sectorsPrice().stream()
+                        .map(sector -> new MatchSector(sector.sectorId(), sector.price()))
+                        .toList());
+    }
+
+    private Match findMatch(String id) {
+        return matchRepository.findById(id).orElseThrow(() -> new RuntimeException("Match not found"));
+    }
+
     private StadiumDTO getStadiumDTO(String stadiumId) {
         return stadiumService.getStadiumById(stadiumId);
     }
@@ -60,7 +115,8 @@ public class MatchServiceImpl implements MatchService {
             this.getTeamDTO(match.getLocalTeamId()),
             this.getTeamDTO(match.getAwayTeamId()),
             match.getDate(),
-            match.getStage()
+            match.getStage(),
+            match.getSalesEnabled() == null ? Boolean.TRUE : match.getSalesEnabled()
         );
     }
 }

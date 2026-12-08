@@ -20,6 +20,7 @@ public class SecurityConfig {
         http
         .csrf(csrf -> csrf.disable())
         .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/api/catalog/admin/**").hasAuthority("ROLE_ADMIN")
                 .requestMatchers(HttpMethod.GET,"/api/catalog/**").permitAll()
                 .anyRequest().authenticated()
         )

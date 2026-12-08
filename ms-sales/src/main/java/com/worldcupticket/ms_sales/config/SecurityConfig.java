@@ -22,6 +22,7 @@ public class SecurityConfig {
         .csrf(csrf -> csrf.disable())
         .authorizeHttpRequests(auth -> auth
             .requestMatchers("/api/sales/payments/webhooks/**").permitAll()
+            .requestMatchers("/api/sales/admin/**").hasAuthority("ROLE_ADMIN")
             .requestMatchers(HttpMethod.GET, "/api/sales/matches/*/stock").permitAll()
             .anyRequest().authenticated()
         )

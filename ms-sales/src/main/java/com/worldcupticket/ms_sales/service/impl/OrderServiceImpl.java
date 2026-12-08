@@ -20,6 +20,7 @@ import com.worldcupticket.ms_sales.dto.OrderItemRequestDTO;
 import com.worldcupticket.ms_sales.dto.OrderRequestDTO;
 import com.worldcupticket.ms_sales.dto.OrderResponseDTO;
 import com.worldcupticket.ms_sales.enums.Status;
+import com.worldcupticket.ms_sales.exception.MaxTicketsExceededException;
 import com.worldcupticket.ms_sales.exception.SalesPausedException;
 import com.worldcupticket.ms_sales.messaging.OrderEventPublisher;
 import com.worldcupticket.ms_sales.repository.OrderRepository;
@@ -53,6 +54,11 @@ public class OrderServiceImpl implements OrderService {
 		List<OrderItemRequestDTO> cartItems = orderRequestDTO.items();
 		if (cartItems == null || cartItems.isEmpty()) {
 			throw new RuntimeException("Cart is empty");
+		}
+
+		int totalTickets = cartItems.stream().mapToInt(OrderItemRequestDTO::quantity).sum();
+		if (totalTickets > 6) {
+			throw new MaxTicketsExceededException();
 		}
 
 		for (OrderItemRequestDTO item : cartItems) {

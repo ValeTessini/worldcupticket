@@ -15,4 +15,16 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("message", exception.getMessage()));
     }
+
+    @ExceptionHandler(MaxTicketsExceededException.class)
+    public ResponseEntity<Map<String, String>> handleMaxTickets(MaxTicketsExceededException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
+    @ExceptionHandler(PaymentUnavailableException.class)
+    public ResponseEntity<Map<String, String>> handlePaymentUnavailable(PaymentUnavailableException exception) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of("message", exception.getMessage()));
+    }
 }

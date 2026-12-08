@@ -22,3 +22,11 @@ eureka.client.service-url.defaultZone=http://eureka-server:8761/eureka/
 #Mercado Pago configuration
 mercadopago.access-token=
 mercadopago.webhook-secret=
+
+management.endpoints.web.exposure.include=health,info,prometheus,circuitbreakers
+
+resilience4j.circuitbreaker.instances.mercadoPagoCB.sliding-window-size=10
+resilience4j.circuitbreaker.instances.mercadoPagoCB.failure-rate-threshold=50
+resilience4j.circuitbreaker.instances.mercadoPagoCB.wait-duration-in-open-state=10s
+resilience4j.circuitbreaker.instances.mercadoPagoCB.permitted-number-of-calls-in-half-open-state=3
+resilience4j.circuitbreaker.instances.mercadoPagoCB.register-health-indicator=true

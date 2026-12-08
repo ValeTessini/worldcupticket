@@ -1,0 +1,29 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: gateway
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['gateway:8080']
+
+  - job_name: ms-users
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['ms-users:8081']
+
+  - job_name: ms-catalog
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['ms-catalog:8082']
+
+  - job_name: ms-sales
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['ms-sales:8083']
+
+  - job_name: ms-notifications
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['ms-notifications:8085']

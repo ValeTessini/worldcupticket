@@ -18,9 +18,11 @@ import com.mercadopago.resources.preference.Preference;
 import com.worldcupticket.ms_sales.dto.OrderItemResponseDTO;
 import com.worldcupticket.ms_sales.dto.OrderResponseDTO;
 import com.worldcupticket.ms_sales.dto.PaymentResponseDTO;
+import com.worldcupticket.ms_sales.exception.PaymentUnavailableException;
 import com.worldcupticket.ms_sales.service.OrderService;
 import com.worldcupticket.ms_sales.service.PaymentService;
 
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -42,6 +44,7 @@ public class PaymentServiceImpl implements PaymentService {
 	private boolean sandbox;
 
 	@Override
+	@CircuitBreaker(name = "mercadoPagoCB", fallbackMethod = "createPaymentPreferenceFallback")
 	public PaymentResponseDTO createPaymentPreference(OrderResponseDTO order) throws MPException, MPApiException {
 
 		List<PreferenceItemRequest> items = order.items().stream()
@@ -73,6 +76,10 @@ public class PaymentServiceImpl implements PaymentService {
 		}
 
 		return new PaymentResponseDTO(initPoint);
+	}
+
+	private PaymentResponseDTO createPaymentPreferenceFallback(OrderResponseDTO order, Throwable throwable) {
+		throw new PaymentUnavailableException();
 	}
 
 	private PreferenceItemRequest toPreferenceItemRequest(OrderItemResponseDTO item) {

@@ -1,1 +1,168 @@
-# worldcupticket
+# WorldCupTicket — Backend
+
+Sistema de venta de entradas para el Mundial 2026 basado en microservicios Spring Boot, con reserva temporal, pago sandbox de MercadoPago, generación de QR/PDF por entrada, notificaciones asíncronas y panel de administración.
+
+## Arquitectura
+
+| Servicio | Puerto | Responsabilidad |
+|---|---|---|
+| `gateway` | 8080 | Spring Cloud Gateway, ruteo y validación JWT |
+| `eureka-server` | 8761 | Registro y descubrimiento |
+| `ms-users` | 8081 | Registro, login, roles, perfil |
+| `ms-catalog` | 8082 | Equipos, estadios, sectores, partidos (MongoDB) |
+| `ms-sales` | 8083 | Stock, órdenes, reservas, pagos, QR/PDF y reportes |
+| `ms-notifications` | 8085 | Consumidor RabbitMQ y mail simulado con adjuntos QR |
+| PostgreSQL | 5433 | `ms_users_db` y `ms_sales_db` |
+| MongoDB | 27017 | `ms_catalog_db` |
+| RabbitMQ | 5672 / 15672 | Eventos de orden confirmada |
+| MailHog | 1025 / 8025 | SMTP y UI de mails |
+| Prometheus | 9090 | Métricas |
+| Loki / Promtail | 3100 / 9080 | Logs centralizados |
+| Grafana | 3001 | Dashboard `WorldCupTicket` (`admin` / `admin`) |
+
+Flujo principal:
+
+```text
+Frontend -> Gateway -> ms-users / ms-catalog / ms-sales
+ms-sales -> MercadoPago sandbox
+MercadoPago -> webhook firmado -> ms-sales -> RabbitMQ
+RabbitMQ -> ms-notifications -> MailHog (QR adjuntos)
+ms-sales -> PostgreSQL (órdenes/stock)
+ms-catalog -> MongoDB (fixture)
+```
+
+## Requisitos
+
+- Docker Desktop
+- Java 21 (solo si se ejecutan módulos fuera de Docker)
+- Node.js 20+ para el frontend
+
+## Configuración
+
+```bash
+cp .env.example .env
+```
+
+Completar en `.env`, como mínimo:
+
+```env
+JWT_SECRET=...
+POSTGRES_USER=...
+POSTGRES_PASSWORD=...
+MONGO_INITDB_ROOT_USERNAME=...
+MONGO_INITDB_ROOT_PASSWORD=...
+RABBITMQ_DEFAULT_USER=...
+RABBITMQ_DEFAULT_PASS=...
+MERCADOPAGO_ACCESS_TOKEN=...
+MERCADOPAGO_WEBHOOK_SECRET=...
+ADMIN_EMAIL=admin@worldcupticket.com
+ADMIN_PASSWORD=...
+APP_PUBLIC_URL=https://<tu-tunel-publico>
+APP_FRONTEND_URL=https://<tu-tunel-publico>
+```
+
+`APP_PUBLIC_URL` debe ser accesible desde Internet para que MercadoPago entregue el webhook. Para desarrollo se puede usar un túnel de Cloudflare apuntando al frontend (`http://localhost:3000`), que proxya `/api` al Gateway.
+
+El usuario administrador se crea/actualiza al iniciar `ms-users` usando `ADMIN_EMAIL` y `ADMIN_PASSWORD`.
+
+## Ejecutar
+
+```bash
+docker compose up -d --build
+```
+
+Verificar:
+
+```bash
+docker compose ps
+curl http://localhost:8080/api/catalog/matches
+curl http://localhost:8081/actuator/prometheus
+```
+
+Frontend:
+
+```bash
+cd ../worldcupticket-frontend
+npm install
+npm run dev
+```
+
+## Funcionalidades
+
+- Catálogo de **104 partidos** (72 de fase de grupos + 32 de eliminación directa) y **16 estadios**.
+- Reserva de **40 segundos**, máximo **6 entradas por orden** y liberación automática de stock al expirar.
+- Pago sandbox de MercadoPago con preferencia, webhook firmado (`x-signature` / HMAC-SHA256), idempotencia y circuit breaker Resilience4J (`mercadoPagoCB`).
+- **Un QR y un PDF por entrada individual**, no por línea de compra.
+- Mail asíncrono al email registrado con un adjunto QR por entrada.
+- Panel admin (`/admin`): ABM de partidos, precios, sectores/capacidad/VIP, pausa de ventas y reportes.
+- Edición de perfil, historial de compras y “Mis entradas”.
+- Observabilidad: métricas Micrometer/Prometheus, logs Loki/Promtail y dashboard Grafana.
+
+## Endpoints principales
+
+```text
+POST /api/auth/register
+POST /api/auth/login
+GET  /api/users/me
+PUT  /api/users/me
+GET  /api/catalog/matches
+GET  /api/catalog/stadiums
+GET  /api/sales/matches/{matchId}/stock
+POST /api/sales/orders
+GET  /api/sales/orders
+GET  /api/sales/tickets
+GET  /api/sales/tickets/{ticketId}/qr
+GET  /api/sales/tickets/{ticketId}/pdf
+POST /api/sales/payments/webhooks/mercadopago
+GET  /api/sales/admin/reports/summary
+POST /api/catalog/admin/matches
+PUT  /api/catalog/admin/matches/{id}
+PATCH /api/catalog/admin/matches/{id}/sales
+DELETE /api/catalog/admin/matches/{id}
+PUT  /api/catalog/admin/stadiums/{id}/sectors
+```
+
+Los endpoints `/api/catalog/admin/**` y `/api/sales/admin/**` requieren `ROLE_ADMIN`.
+
+## Demo de compra
+
+1. Registrarse o iniciar sesión como cliente.
+2. Elegir partido y sector, agregar hasta 6 entradas.
+3. Confirmar compra y pagar en MercadoPago sandbox.
+4. El webhook confirma la orden, descuenta stock y publica `order.confirmed`.
+5. `ms-notifications` envía el mail con los QR adjuntos a MailHog (`http://localhost:8025`).
+6. En “Mis entradas” se descargan QR/PDF individuales.
+7. Como admin, revisar `/admin` y los reportes.
+
+Smoke test rápido (requiere el backend levantado y `.env`):
+
+```bash
+bash scripts/smoke-test.sh
+```
+
+Valida login admin, 104 partidos, reporte de ventas y métricas de los 5 servicios.
+
+Tarjeta de prueba habitual de MercadoPago sandbox:
+
+```text
+Mastercard 5031 7557 3453 0604
+CVV 123
+Vencimiento 11/30
+Titular APRO
+DNI 12345678
+```
+
+## Monitoreo
+
+- Prometheus: `http://localhost:9090`
+- Grafana: `http://localhost:3001` (`admin` / `admin`)
+- Loki: `http://localhost:3100`
+- MailHog: `http://localhost:8025`
+- RabbitMQ: `http://localhost:15672`
+- Circuit breakers: `http://localhost:8083/actuator/circuitbreakers`
+
+## Notas
+
+- `ms-catalog` siembra el fixture en el primer arranque. Los cruces de eliminación directa se generan de forma determinística a partir de los clasificados del seed; no representan resultados reales.
+- Los archivos `.env` y `application.properties` locales no se versionan.
+- El frontend está en el repositorio `worldcupticket-frontend`.

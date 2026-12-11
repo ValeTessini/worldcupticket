@@ -1,6 +1,7 @@
 package com.worldcupticket.ms_notifications.service;
 
 import java.io.ByteArrayOutputStream;
+import java.util.Map;
 
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -38,15 +39,20 @@ public class NotificationService {
         }
     }
 
-    public void sendMail(String destination, String subject, String body, byte[] qrImage) {
+    public void sendMail(String destination, String subject, String body, Map<String, byte[]> attachments) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setTo(destination);
             helper.setSubject(subject);
             helper.setText(body, false);
-            if (qrImage != null && qrImage.length > 0) {
-                helper.addAttachment("ticket-qr.png", new ByteArrayResource(qrImage), "image/png");
+            if (attachments != null) {
+                for (Map.Entry<String, byte[]> attachment : attachments.entrySet()) {
+                    if (attachment.getValue() != null && attachment.getValue().length > 0) {
+                        helper.addAttachment(attachment.getKey(),
+                                new ByteArrayResource(attachment.getValue()), "image/png");
+                    }
+                }
             }
             mailSender.send(message);
             System.out.println("[ms-notifications] Mail sent to " + destination);

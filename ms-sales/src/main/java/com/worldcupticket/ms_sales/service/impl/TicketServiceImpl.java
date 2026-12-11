@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -64,25 +65,40 @@ public class TicketServiceImpl implements TicketService {
             .collect(Collectors.toMap(Function.identity(), this::getMatchFromCatalog));
 
         return items.stream()
-            .map(item -> toTicketResponseDTO(item, catalogByMatchId.get(item.getMatchId())))
+            .flatMap(item -> IntStream.rangeClosed(1, item.getQuantity())
+                .mapToObj(number -> toTicketResponseDTO(
+                    item, catalogByMatchId.get(item.getMatchId()), number)))
             .toList();
     }
 
     @Override
-    public byte[] getTicketQr(Long ticketId, Long userId) {
-        OrderItem item = getCompletedTicket(ticketId, userId);
-        return generateQr(buildQrPayload(item));
+    public byte[] getTicketQr(String ticketId, Long userId) {
+        TicketRef ref = getCompletedTicket(ticketId, userId);
+        return generateQr(buildQrPayload(ref));
     }
 
     @Override
-    public byte[] getTicketPdf(Long ticketId, Long userId) {
-        OrderItem item = getCompletedTicket(ticketId, userId);
-        TicketResponseDTO ticket = toTicketResponseDTO(item, getMatchFromCatalog(item.getMatchId()));
-        return generatePdf(item, ticket);
+    public byte[] getTicketPdf(String ticketId, Long userId) {
+        TicketRef ref = getCompletedTicket(ticketId, userId);
+        TicketResponseDTO ticket = toTicketResponseDTO(
+            ref.item(), getMatchFromCatalog(ref.item().getMatchId()), ref.number());
+        return generatePdf(ref, ticket);
     }
 
-    private OrderItem getCompletedTicket(Long ticketId, Long userId) {
-        OrderItem item = orderItemRepository.findById(ticketId)
+    private TicketRef getCompletedTicket(String ticketId, Long userId) {
+        if (ticketId == null || !ticketId.contains("-")) {
+            throw new RuntimeException("Ticket not found");
+        }
+
+        String[] parts = ticketId.split("-");
+        if (parts.length != 2) {
+            throw new RuntimeException("Ticket not found");
+        }
+
+        Long itemId = Long.parseLong(parts[0]);
+        int number = Integer.parseInt(parts[1]);
+
+        OrderItem item = orderItemRepository.findById(itemId)
             .orElseThrow(() -> new RuntimeException("Ticket not found"));
 
         if (!item.getOrder().getUserId().equals(userId)) {
@@ -91,19 +107,24 @@ public class TicketServiceImpl implements TicketService {
         if (item.getOrder().getStatus() != Status.COMPLETED) {
             throw new RuntimeException("Ticket is not available yet");
         }
+        if (number < 1 || number > item.getQuantity()) {
+            throw new RuntimeException("Ticket not found");
+        }
 
-        return item;
+        return new TicketRef(item, number);
     }
 
-    private TicketResponseDTO toTicketResponseDTO(OrderItem item, MatchCatalogDTO match) {
+    private TicketResponseDTO toTicketResponseDTO(OrderItem item, MatchCatalogDTO match, int ticketNumber) {
         String sectorName = match.stadium().sectors().stream()
             .filter(sector -> sector.id().equals(item.getSectorId()))
             .findFirst()
             .map(StadiumSectorCatalogDTO::name)
             .orElse(item.getSectorId());
 
+        String ticketId = item.getId() + "-" + ticketNumber;
+
         return new TicketResponseDTO(
-            item.getId(),
+            ticketId,
             item.getOrder().getId(),
             item.getMatchId(),
             match.localTeam().country(),
@@ -114,12 +135,13 @@ public class TicketServiceImpl implements TicketService {
             match.stage(),
             item.getSectorId(),
             sectorName,
-            item.getQuantity(),
-            "/api/sales/tickets/" + item.getId() + "/qr"
+            ticketNumber,
+            1,
+            "/api/sales/tickets/" + ticketId + "/qr"
         );
     }
 
-    private byte[] generatePdf(OrderItem item, TicketResponseDTO ticket) {
+    private byte[] generatePdf(TicketRef ref, TicketResponseDTO ticket) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Document document = new Document(PageSize.A4, 48, 48, 48, 48);
 
@@ -137,16 +159,16 @@ public class TicketServiceImpl implements TicketService {
             document.add(new Paragraph(" "));
 
             addPdfField(document, "Orden", ticket.orderId().toString(), labelFont, valueFont);
-            addPdfField(document, "Entrada", ticket.ticketId().toString(), labelFont, valueFont);
+            addPdfField(document, "Entrada", ticket.ticketId(), labelFont, valueFont);
+            addPdfField(document, "N.º de entrada", ticket.ticketNumber().toString(), labelFont, valueFont);
             addPdfField(document, "Partido", ticket.localTeam() + " vs " + ticket.awayTeam(), labelFont, valueFont);
             addPdfField(document, "Sede", ticket.stadiumName() + " - " + ticket.city(), labelFont, valueFont);
             addPdfField(document, "Fecha",
                     ticket.date().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")), labelFont, valueFont);
             addPdfField(document, "Sector", ticket.sectorName(), labelFont, valueFont);
-            addPdfField(document, "Cantidad", ticket.quantity().toString(), labelFont, valueFont);
 
             document.add(new Paragraph(" "));
-            Image qr = Image.getInstance(generateQr(buildQrPayload(item)));
+            Image qr = Image.getInstance(generateQr(buildQrPayload(ref)));
             qr.scaleToFit(180, 180);
             qr.setAlignment(Element.ALIGN_CENTER);
             document.add(qr);
@@ -167,13 +189,15 @@ public class TicketServiceImpl implements TicketService {
         document.add(paragraph);
     }
 
-    private String buildQrPayload(OrderItem item) {
+    private String buildQrPayload(TicketRef ref) {
+        OrderItem item = ref.item();
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("orderId", item.getOrder().getId());
-        payload.put("ticketId", item.getId());
+        payload.put("ticketId", item.getId() + "-" + ref.number());
+        payload.put("ticketNumber", ref.number());
         payload.put("matchId", item.getMatchId());
         payload.put("sectorId", item.getSectorId());
-        payload.put("quantity", item.getQuantity());
+        payload.put("quantity", 1);
 
         try {
             return objectMapper.writeValueAsString(payload);
@@ -198,6 +222,9 @@ public class TicketServiceImpl implements TicketService {
     private MatchCatalogDTO getMatchFromCatalog(String matchId) {
         String url = "http://ms-catalog/api/catalog/matches/" + matchId;
         return restTemplate.getForObject(url, MatchCatalogDTO.class);
+    }
+
+    private record TicketRef(OrderItem item, int number) {
     }
 
 }

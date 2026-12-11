@@ -3,7 +3,7 @@ package com.worldcupticket.ms_sales.dto;
 import java.time.LocalDateTime;
 
 public record TicketResponseDTO(
-    Long ticketId,
+    String ticketId,
     Long orderId,
     String matchId,
     String localTeam,
@@ -14,6 +14,7 @@ public record TicketResponseDTO(
     String stage,
     String sectorId,
     String sectorName,
+    Integer ticketNumber,
     Integer quantity,
     String qrCodeUrl
 ) {}

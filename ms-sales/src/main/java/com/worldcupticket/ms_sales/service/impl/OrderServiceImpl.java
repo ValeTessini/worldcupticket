@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -124,7 +125,11 @@ public class OrderServiceImpl implements OrderService {
 		String email = order.getUserEmail();
 		if (email != null && !email.isBlank()) {
 			String ticketUrl = trimTrailingSlash(frontendUrl) + "/tickets";
-			orderEventPublisher.publishOrderConfirmed(order.getId(), email, "Cliente", ticketUrl);
+			List<String> ticketIds = order.getItems().stream()
+				.flatMap(item -> IntStream.rangeClosed(1, item.getQuantity())
+					.mapToObj(number -> item.getId() + "-" + number))
+				.toList();
+			orderEventPublisher.publishOrderConfirmed(order.getId(), email, "Cliente", ticketUrl, ticketIds);
 		}
 
 		return true;

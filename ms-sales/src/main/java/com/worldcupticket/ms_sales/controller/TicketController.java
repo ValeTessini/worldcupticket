@@ -28,13 +28,13 @@ public class TicketController {
     }
 
     @GetMapping(value = "/{ticketId}/qr", produces = MediaType.IMAGE_PNG_VALUE)
-    public ResponseEntity<byte[]> getTicketQr(@PathVariable Long ticketId, Authentication authentication) {
+    public ResponseEntity<byte[]> getTicketQr(@PathVariable String ticketId, Authentication authentication) {
         byte[] qr = ticketService.getTicketQr(ticketId, Long.parseLong(authentication.getName()));
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(qr);
     }
 
     @GetMapping(value = "/{ticketId}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
-    public ResponseEntity<byte[]> getTicketPdf(@PathVariable Long ticketId, Authentication authentication) {
+    public ResponseEntity<byte[]> getTicketPdf(@PathVariable String ticketId, Authentication authentication) {
         byte[] pdf = ticketService.getTicketPdf(ticketId, Long.parseLong(authentication.getName()));
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)

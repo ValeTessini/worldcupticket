@@ -1,5 +1,10 @@
 package com.worldcupticket.ms_notifications.messaging;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
@@ -27,11 +32,28 @@ public class OrderConfirmedListener {
             String customer = event.path("customerName").asText("Cliente");
             String ticketUrl = event.path("ticketUrl").asText("https://worldcupticket.local/ticket/" + orderId);
 
-            byte[] qrImage = notificationService.generateQr("order:" + orderId + ";email:" + email);
+            List<String> ticketIds = new ArrayList<>();
+            JsonNode tickets = event.path("tickets");
+            if (tickets.isArray()) {
+                tickets.forEach(ticket -> ticketIds.add(ticket.asText()));
+            }
+            if (ticketIds.isEmpty()) {
+                ticketIds.add("order-" + orderId);
+            }
+
+            Map<String, byte[]> attachments = new LinkedHashMap<>();
+            for (int i = 0; i < ticketIds.size(); i++) {
+                String ticketId = ticketIds.get(i);
+                byte[] qrImage = notificationService.generateQr(
+                        "order:" + orderId + ";ticket:" + ticketId + ";email:" + email);
+                attachments.put("ticket-" + (i + 1) + "-qr.png", qrImage);
+            }
+
             notificationService.sendMail(email,
                     "Your WorldCupTicket order is confirmed",
-                    "Hola " + customer + ",\n\nTu orden " + orderId + " está confirmada. Visita: " + ticketUrl,
-                    qrImage);
+                    "Hola " + customer + ",\n\nTu orden " + orderId + " está confirmada. "
+                            + "Adjuntamos " + ticketIds.size() + " código(s) QR. Visita: " + ticketUrl,
+                    attachments);
 
             System.out.println("[ms-notifications] Order confirmed event processed for orderId=" + orderId);
         } catch (Exception ex) {

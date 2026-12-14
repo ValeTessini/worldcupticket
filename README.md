@@ -58,10 +58,11 @@ MERCADOPAGO_WEBHOOK_SECRET=...
 ADMIN_EMAIL=admin@worldcupticket.com
 ADMIN_PASSWORD=...
 APP_PUBLIC_URL=https://<tu-tunel-publico>
-APP_FRONTEND_URL=https://<tu-tunel-publico>
+APP_BACK_URL=https://<tu-tunel-publico>
+APP_FRONTEND_URL=http://localhost:3000
 ```
 
-`APP_PUBLIC_URL` debe ser accesible desde Internet para que MercadoPago entregue el webhook. Para desarrollo se puede usar un túnel de Cloudflare apuntando al frontend (`http://localhost:3000`), que proxya `/api` al Gateway.
+`APP_PUBLIC_URL` debe ser accesible desde Internet para que MercadoPago entregue el webhook. `APP_BACK_URL` es la URL HTTPS a la que MercadoPago devuelve al usuario; `/payment/*` redirige automáticamente a `APP_FRONTEND_URL` cuando el retorno llega por un túnel `trycloudflare.com`. El checkout se abre en una pestaña nueva para mantener la aplicación abierta.
 
 El usuario administrador se crea/actualiza al iniciar `ms-users` usando `ADMIN_EMAIL` y `ADMIN_PASSWORD`.
 

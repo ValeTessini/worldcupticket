@@ -37,6 +37,9 @@ public class PaymentServiceImpl implements PaymentService {
 	@Value("${app.frontend-url}")
 	private String frontendUrl;
 
+	@Value("${app.back-url:}")
+	private String backUrl;
+
 	@Value("${app.currency:ARS}")
 	private String currency;
 
@@ -51,7 +54,8 @@ public class PaymentServiceImpl implements PaymentService {
 				.map(this::toPreferenceItemRequest)
 				.toList();
 
-		String frontend = trimTrailingSlash(frontendUrl);
+		String frontend = trimTrailingSlash(
+				backUrl == null || backUrl.isBlank() ? frontendUrl : backUrl);
 
 		PreferenceBackUrlsRequest backUrls = PreferenceBackUrlsRequest.builder()
 				.success(frontend + "/payment/success")

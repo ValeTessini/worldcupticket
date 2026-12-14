@@ -23,6 +23,8 @@ eureka.client.service-url.defaultZone=http://eureka-server:8761/eureka/
 mercadopago.access-token=
 mercadopago.webhook-secret=
 
+app.back-url=
+
 management.endpoints.web.exposure.include=health,info,prometheus,circuitbreakers
 
 resilience4j.circuitbreaker.instances.mercadoPagoCB.sliding-window-size=10

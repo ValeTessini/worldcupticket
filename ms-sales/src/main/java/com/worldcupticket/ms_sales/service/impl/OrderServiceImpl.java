@@ -115,7 +115,11 @@ public class OrderServiceImpl implements OrderService {
 	    if (order.getStatus() == Status.COMPLETED) {
 	        return false;
 	    }
-	    if(order.getStatus() != Status.PENDING) {
+	    if (order.getStatus() == Status.CANCELLED) {
+	        for (OrderItem item : order.getItems()) {
+	            stockService.reserveStock(item.getMatchId(), item.getSectorId(), item.getQuantity());
+	        }
+	    } else if (order.getStatus() != Status.PENDING) {
             throw new RuntimeException("Order is not pending");
         }
 

@@ -1,10 +1,12 @@
 package com.worldcupticket.ms_catalog.exception;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.MessageSourceResolvable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -13,9 +15,13 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.validation.FieldError;
+import org.springframework.validation.method.ParameterErrors;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
@@ -101,6 +107,39 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         List<FieldViolation> errors = ex.getBindingResult().getFieldErrors().stream()
                 .map(error -> new FieldViolation(error.getField(), error.getDefaultMessage()))
                 .toList();
+
+        ProblemDetail problem = ex.getBody();
+        problem.setDetail("The request contains invalid fields");
+        problem.setProperty("errors", errors);
+        addCommonProperties(problem, "VALIDATION_FAILED");
+        return handleExceptionInternal(ex, problem, headers, status, request);
+    }
+
+    /**
+     * Mismo resultado para la validación de parámetros que no son un objeto con campos:
+     * un body que es una lista (List<@Valid X>), o un @PathVariable con @Min. Spring
+     * reporta esos casos con otra excepción, pero el cliente recibe el mismo formato.
+     */
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        List<FieldViolation> errors = new ArrayList<>();
+        for (ParameterValidationResult result : ex.getParameterValidationResults()) {
+            String param = result.getMethodParameter().getParameterName();
+            String path = result.getContainerIndex() != null ? param + "[" + result.getContainerIndex() + "]" : param;
+
+            if (result instanceof ParameterErrors parameterErrors) {
+                // Un elemento de la lista con campos inválidos: "sectors[1].capacity".
+                for (FieldError fieldError : parameterErrors.getFieldErrors()) {
+                    errors.add(new FieldViolation(path + "." + fieldError.getField(), fieldError.getDefaultMessage()));
+                }
+            } else {
+                // Una regla sobre el parámetro entero, ej. @NotEmpty sobre la lista.
+                for (MessageSourceResolvable error : result.getResolvableErrors()) {
+                    errors.add(new FieldViolation(path, error.getDefaultMessage()));
+                }
+            }
+        }
 
         ProblemDetail problem = ex.getBody();
         problem.setDetail("The request contains invalid fields");

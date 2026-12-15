@@ -1,6 +1,9 @@
 package com.worldcupticket.ms_catalog.service.impl;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
@@ -10,7 +13,9 @@ import com.worldcupticket.ms_catalog.dto.MatchDTO;
 import com.worldcupticket.ms_catalog.dto.MatchRequestDTO;
 import com.worldcupticket.ms_catalog.dto.MatchSectorDTO;
 import com.worldcupticket.ms_catalog.dto.StadiumDTO;
+import com.worldcupticket.ms_catalog.dto.StadiumSectorDTO;
 import com.worldcupticket.ms_catalog.dto.TeamDTO;
+import com.worldcupticket.ms_catalog.exception.InvalidMatchException;
 import com.worldcupticket.ms_catalog.exception.ResourceNotFoundException;
 import com.worldcupticket.ms_catalog.repository.MatchRepository;
 import com.worldcupticket.ms_catalog.service.MatchService;
@@ -73,10 +78,34 @@ public class MatchServiceImpl implements MatchService {
         matchRepository.delete(match);
     }
 
+    /**
+     * Reglas que no se pueden ver mirando solo el JSON: necesitan consultar datos.
+     * La forma del pedido (campos obligatorios, precios positivos) ya la validó
+     * @Valid en el controller antes de llegar acá.
+     */
     private void validateRequest(MatchRequestDTO request) {
-        stadiumService.getStadiumById(request.stadiumId());
+        StadiumDTO stadium = stadiumService.getStadiumById(request.stadiumId());
         teamService.getTeamById(request.localTeamId());
         teamService.getTeamById(request.awayTeamId());
+
+        if (request.localTeamId().equals(request.awayTeamId())) {
+            throw new InvalidMatchException("A team cannot play against itself");
+        }
+
+        Set<String> stadiumSectorIds = stadium.sectors().stream()
+                .map(StadiumSectorDTO::id)
+                .collect(Collectors.toSet());
+        Set<String> pricedSectorIds = new HashSet<>();
+
+        for (MatchSectorDTO sector : request.sectorsPrice()) {
+            if (!stadiumSectorIds.contains(sector.sectorId())) {
+                throw new InvalidMatchException(
+                        "Sector '" + sector.sectorId() + "' does not belong to stadium '" + stadium.id() + "'");
+            }
+            if (!pricedSectorIds.add(sector.sectorId())) {
+                throw new InvalidMatchException("Sector '" + sector.sectorId() + "' has more than one price");
+            }
+        }
     }
 
     private void applyRequest(Match match, MatchRequestDTO request) {

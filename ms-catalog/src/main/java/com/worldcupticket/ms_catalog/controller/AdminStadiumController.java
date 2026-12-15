@@ -13,6 +13,8 @@ import com.worldcupticket.ms_catalog.dto.StadiumDTO;
 import com.worldcupticket.ms_catalog.dto.StadiumSectorDTO;
 import com.worldcupticket.ms_catalog.service.StadiumService;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
 import lombok.AllArgsConstructor;
 
 @RestController
@@ -24,7 +26,9 @@ public class AdminStadiumController {
 
     @PutMapping("/{id}/sectors")
     public ResponseEntity<StadiumDTO> updateSectors(@PathVariable String id,
-            @RequestBody List<StadiumSectorDTO> sectors) {
+            // El body es una lista: @Valid va DENTRO del genérico para validar cada sector,
+            // y @NotEmpty evita que un [] borre todos los sectores del estadio.
+            @RequestBody @NotEmpty List<@Valid StadiumSectorDTO> sectors) {
         return ResponseEntity.ok(stadiumService.updateSectors(id, sectors));
     }
 }

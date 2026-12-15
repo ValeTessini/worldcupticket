@@ -16,6 +16,7 @@ import com.worldcupticket.ms_catalog.dto.MatchRequestDTO;
 import com.worldcupticket.ms_catalog.dto.SalesStatusDTO;
 import com.worldcupticket.ms_catalog.service.MatchService;
 
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 
 @RestController
@@ -26,17 +27,17 @@ public class AdminMatchController {
     private final MatchService matchService;
 
     @PostMapping
-    public ResponseEntity<MatchDTO> createMatch(@RequestBody MatchRequestDTO request) {
+    public ResponseEntity<MatchDTO> createMatch(@Valid @RequestBody MatchRequestDTO request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(matchService.createMatch(request));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<MatchDTO> updateMatch(@PathVariable String id, @RequestBody MatchRequestDTO request) {
+    public ResponseEntity<MatchDTO> updateMatch(@PathVariable String id, @Valid @RequestBody MatchRequestDTO request) {
         return ResponseEntity.ok(matchService.updateMatch(id, request));
     }
 
     @PatchMapping("/{id}/sales")
-    public ResponseEntity<MatchDTO> setSalesEnabled(@PathVariable String id, @RequestBody SalesStatusDTO request) {
+    public ResponseEntity<MatchDTO> setSalesEnabled(@PathVariable String id, @Valid @RequestBody SalesStatusDTO request) {
         return ResponseEntity.ok(matchService.setSalesEnabled(id, request.enabled()));
     }
 

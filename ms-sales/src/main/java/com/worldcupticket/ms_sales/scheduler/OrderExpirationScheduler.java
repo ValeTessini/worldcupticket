@@ -32,7 +32,7 @@ public class OrderExpirationScheduler {
      * transacción como rollback-only y se desharían TODAS las cancelaciones del
      * ciclo, aunque la excepción se atrape.
      */
-    @Scheduled(fixedRate = 60000) // every 60 seconds
+    @Scheduled(fixedRate = 5000) // cada 5 s: la reserva dura 40 s (RESERVATION_TTL_SECONDS)
     public void checkOrderExpiration() {
         List<Order> expiredOrders = orderRepository.findByStatusAndExpiresAtBefore(Status.PENDING, LocalDateTime.now());
 

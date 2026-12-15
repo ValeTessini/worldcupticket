@@ -10,5 +10,6 @@ public record MatchCatalogDTO(
     TeamCatalogDTO localTeam,
     TeamCatalogDTO awayTeam,
     LocalDateTime date,
-    String stage
+    String stage,
+    Boolean salesEnabled
 ) {}

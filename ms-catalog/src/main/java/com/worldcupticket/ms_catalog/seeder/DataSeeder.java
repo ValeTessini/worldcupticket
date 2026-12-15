@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import com.worldcupticket.ms_catalog.domain.Match;
@@ -35,6 +36,7 @@ import lombok.AllArgsConstructor;
  * del Reino Unido (gb-sct, gb-eng).
  */
 @Component
+@Order(1)
 @AllArgsConstructor
 public class DataSeeder implements CommandLineRunner {
 

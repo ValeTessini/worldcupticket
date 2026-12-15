@@ -3,9 +3,10 @@ package com.worldcupticket.ms_sales.scheduler;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.worldcupticket.ms_sales.domain.Order;
 import com.worldcupticket.ms_sales.enums.Status;
@@ -18,16 +19,31 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 public class OrderExpirationScheduler {
 
+    private static final Logger log = LoggerFactory.getLogger(OrderExpirationScheduler.class);
+
     private final OrderRepository orderRepository;
     private final OrderService orderService;
 
+    /**
+     * Cancela las órdenes PENDING vencidas y libera su stock.
+     *
+     * Sin @Transactional a propósito: cada cancelOrder() abre su propia transacción.
+     * Si todo el loop compartiera una sola, una orden que falla marcaría la
+     * transacción como rollback-only y se desharían TODAS las cancelaciones del
+     * ciclo, aunque la excepción se atrape.
+     */
     @Scheduled(fixedRate = 60000) // every 60 seconds
-    @Transactional
     public void checkOrderExpiration() {
         List<Order> expiredOrders = orderRepository.findByStatusAndExpiresAtBefore(Status.PENDING, LocalDateTime.now());
 
         for (Order order : expiredOrders) {
-            orderService.cancelOrder(order.getId());
+            try {
+                orderService.cancelOrder(order.getId());
+                log.info("Order {} expired and was cancelled", order.getId());
+            } catch (RuntimeException ex) {
+                // Una orden problemática no debe frenar al resto; se reintenta en el próximo ciclo.
+                log.error("Could not cancel expired order {}", order.getId(), ex);
+            }
         }
     }
 }

@@ -9,6 +9,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -23,6 +24,9 @@ import com.worldcupticket.ms_sales.dto.MatchCatalogDTO;
 import com.worldcupticket.ms_sales.dto.StadiumSectorCatalogDTO;
 import com.worldcupticket.ms_sales.dto.TicketResponseDTO;
 import com.worldcupticket.ms_sales.enums.Status;
+import com.worldcupticket.ms_sales.exception.ResourceNotFoundException;
+import com.worldcupticket.ms_sales.exception.ResourceOwnershipException;
+import com.worldcupticket.ms_sales.exception.TicketNotAvailableException;
 import com.worldcupticket.ms_sales.repository.OrderItemRepository;
 import com.worldcupticket.ms_sales.repository.OrderRepository;
 import com.worldcupticket.ms_sales.service.TicketService;
@@ -61,13 +65,13 @@ public class TicketServiceImpl implements TicketService {
     @Override
     public byte[] getTicketQr(Long ticketId, Long userId) {
         OrderItem item = orderItemRepository.findById(ticketId)
-            .orElseThrow(() -> new RuntimeException("Ticket not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("Ticket", ticketId));
 
         if (!item.getOrder().getUserId().equals(userId)) {
-            throw new RuntimeException("This ticket does not belong to you");
+            throw new ResourceOwnershipException("Ticket", ticketId);
         }
         if (item.getOrder().getStatus() != Status.COMPLETED) {
-            throw new RuntimeException("Ticket is not available yet");
+            throw new TicketNotAvailableException(ticketId);
         }
 
         return generateQr(buildQrPayload(item));
@@ -127,7 +131,11 @@ public class TicketServiceImpl implements TicketService {
 
     private MatchCatalogDTO getMatchFromCatalog(String matchId) {
         String url = "http://ms-catalog/api/catalog/matches/" + matchId;
-        return restTemplate.getForObject(url, MatchCatalogDTO.class);
+        try {
+            return restTemplate.getForObject(url, MatchCatalogDTO.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new ResourceNotFoundException("Match", matchId);
+        }
     }
 
 }

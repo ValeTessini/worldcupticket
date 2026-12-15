@@ -11,6 +11,7 @@ import com.worldcupticket.ms_sales.domain.OrderItem;
 import com.worldcupticket.ms_sales.dto.MatchCatalogDTO;
 import com.worldcupticket.ms_sales.dto.MatchSectorCatalogDTO;
 import com.worldcupticket.ms_sales.dto.OrderItemRequestDTO;
+import com.worldcupticket.ms_sales.exception.ResourceNotFoundException;
 import com.worldcupticket.ms_sales.service.OrderItemService;
 
 @Service
@@ -31,7 +32,7 @@ public class OrderItemServiceImpl implements OrderItemService {
         return matchSectorCatalogDTOs.stream()
             .filter(sector -> sector.sectorId().equals(sectorId))
             .findFirst()
-            .orElseThrow(() -> new RuntimeException("Sector not found" + sectorId))
+            .orElseThrow(() -> new ResourceNotFoundException("Sector", sectorId))
             .price();
     }
 

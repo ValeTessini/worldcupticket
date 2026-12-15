@@ -9,6 +9,7 @@ import com.worldcupticket.ms_catalog.dto.MatchDTO;
 import com.worldcupticket.ms_catalog.dto.MatchSectorDTO;
 import com.worldcupticket.ms_catalog.dto.StadiumDTO;
 import com.worldcupticket.ms_catalog.dto.TeamDTO;
+import com.worldcupticket.ms_catalog.exception.ResourceNotFoundException;
 import com.worldcupticket.ms_catalog.repository.MatchRepository;
 import com.worldcupticket.ms_catalog.service.MatchService;
 import com.worldcupticket.ms_catalog.service.StadiumService;
@@ -38,7 +39,7 @@ public class MatchServiceImpl implements MatchService {
 
     @Override
     public MatchDTO getMatchById(String id) {
-        return matchRepository.findById(id).map(this::toDTO).orElseThrow(() -> new RuntimeException("Match not found"));
+        return matchRepository.findById(id).map(this::toDTO).orElseThrow(() -> new ResourceNotFoundException("Match", id));
     }
 
     private StadiumDTO getStadiumDTO(String stadiumId) {

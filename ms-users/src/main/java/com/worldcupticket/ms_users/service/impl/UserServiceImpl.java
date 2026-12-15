@@ -3,6 +3,7 @@ package com.worldcupticket.ms_users.service.impl;
 import org.springframework.stereotype.Service;
 
 import com.worldcupticket.ms_users.dto.UserDTO;
+import com.worldcupticket.ms_users.exception.ResourceNotFoundException;
 import com.worldcupticket.ms_users.repository.UserRepository;
 import com.worldcupticket.ms_users.service.UserService;
 
@@ -16,7 +17,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserDTO getUserById(Long id) {
-        return UserDTO.from(userRepository.findById(id).orElseThrow(() -> new RuntimeException("User not found")));
+        return UserDTO.from(userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("User", id)));
     }
 
 }

@@ -3,6 +3,7 @@ package com.worldcupticket.ms_catalog.service.impl;
 import com.worldcupticket.ms_catalog.domain.Stadium;
 import com.worldcupticket.ms_catalog.dto.StadiumDTO;
 import com.worldcupticket.ms_catalog.dto.StadiumSectorDTO;
+import com.worldcupticket.ms_catalog.exception.ResourceNotFoundException;
 import com.worldcupticket.ms_catalog.repository.StadiumRepository;
 import com.worldcupticket.ms_catalog.service.StadiumService;
 
@@ -25,7 +26,7 @@ public class StadiumServiceImpl implements StadiumService {
 
 	@Override
 	public StadiumDTO getStadiumById(String id) {
-		return stadiumRepository.findById(id).map(this::toDTO).orElseThrow(() -> new RuntimeException("Stadium not found"));
+		return stadiumRepository.findById(id).map(this::toDTO).orElseThrow(() -> new ResourceNotFoundException("Stadium", id));
 	}
 
 	private StadiumDTO toDTO(Stadium stadium) {

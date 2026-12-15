@@ -8,6 +8,18 @@ services:
     ports:
       - "5433:5432"
 
+  postgres-sales-db:
+    image: postgres
+    environment:
+      POSTGRES_PASSWORD: admin
+      POSTGRES_USER: admin
+      POSTGRES_DB: ms_sales_db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d ms_sales_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   mongo-db:
     image: mongo:7.0.28
     ports:
@@ -46,8 +58,10 @@ services:
     ports:
       - "8083:8083"
     depends_on:
-      - postgres-db
-      - eureka-server
+      postgres-sales-db:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
 
   rabbitmq:
     image: rabbitmq:3-management

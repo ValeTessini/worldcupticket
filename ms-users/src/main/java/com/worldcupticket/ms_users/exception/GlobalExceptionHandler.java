@@ -46,11 +46,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    // ---- Errores de negocio (4xx esperables: no se loguean como error) ----
+    // ---- Errores propios del dominio ----
+    // 4xx: el cliente pidió algo inválido. Es esperable → debug, sin stack.
+    // 5xx: falló algo nuestro → error, con stack y su "Caused by".
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ProblemDetail> handleApiException(ApiException ex) {
-        log.debug("Business error [{}]: {}", ex.getCode(), ex.getMessage());
+        if (ex.getStatus().is5xxServerError()) {
+            log.error("Server error [{}]: {}", ex.getCode(), ex.getMessage(), ex);
+        } else {
+            log.debug("Business error [{}]: {}", ex.getCode(), ex.getMessage());
+        }
         return build(ex.getStatus(), ex.getCode(), ex.getMessage());
     }
 

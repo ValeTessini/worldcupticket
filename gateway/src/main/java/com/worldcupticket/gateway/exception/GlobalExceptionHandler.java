@@ -80,10 +80,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> createResponseEntity(Object body, HttpHeaders headers,
             HttpStatusCode statusCode, WebRequest request) {
-        if (body instanceof ProblemDetail problem) {
+        // Si el handler ya le puso un code específico, se respeta.
+        if (body instanceof ProblemDetail problem && !hasCode(problem)) {
             addCommonProperties(problem, codeFor(statusCode));
         }
         return super.createResponseEntity(body, headers, statusCode, request);
+    }
+
+    private static boolean hasCode(ProblemDetail problem) {
+        return problem.getProperties() != null && problem.getProperties().containsKey("code");
     }
 
     private static boolean isTimeout(Throwable ex) {

@@ -33,8 +33,8 @@ public class StadiumServiceImpl implements StadiumService {
 
     @Override
     public StadiumDTO updateSectors(String id, List<StadiumSectorDTO> sectors) {
-        Stadium stadium = stadiumRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Stadium not found"));
+
+        Stadium stadium = stadiumRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Stadium", id));
 
         stadium.setSectors(sectors == null ? List.of() : sectors.stream().map(this::toSector).toList());
         return toDTO(stadiumRepository.save(stadium));

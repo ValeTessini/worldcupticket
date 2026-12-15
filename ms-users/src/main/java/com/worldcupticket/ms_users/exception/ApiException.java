@@ -22,6 +22,16 @@ public abstract class ApiException extends RuntimeException {
         this.code = code;
     }
 
+    /**
+     * Para errores que envuelven a otra excepción (ej. una IOException al generar un PDF).
+     * La causa no llega al cliente, pero queda en el log como "Caused by: ...".
+     */
+    protected ApiException(HttpStatus status, String code, String message, Throwable cause) {
+        super(message, cause);
+        this.status = status;
+        this.code = code;
+    }
+
     public HttpStatus getStatus() {
         return status;
     }

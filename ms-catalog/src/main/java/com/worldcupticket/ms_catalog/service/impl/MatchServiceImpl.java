@@ -94,7 +94,7 @@ public class MatchServiceImpl implements MatchService {
     }
 
     private Match findMatch(String id) {
-        return matchRepository.findById(id).orElseThrow(() -> new RuntimeException("Match not found"));
+        return matchRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Match", id));
     }
 
     private StadiumDTO getStadiumDTO(String stadiumId) {

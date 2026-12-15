@@ -5,6 +5,8 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -50,11 +52,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    // ---- Errores de negocio (4xx esperables: no se loguean como error) ----
+    // ---- Errores propios del dominio ----
+    // 4xx: el cliente pidió algo inválido. Es esperable → debug, sin stack.
+    // 5xx: falló algo nuestro (ej. generar un PDF) → error, con stack y su "Caused by".
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ProblemDetail> handleApiException(ApiException ex) {
-        log.debug("Business error [{}]: {}", ex.getCode(), ex.getMessage());
+        if (ex.getStatus().is5xxServerError()) {
+            log.error("Server error [{}]: {}", ex.getCode(), ex.getMessage(), ex);
+        } else {
+            log.debug("Business error [{}]: {}", ex.getCode(), ex.getMessage());
+        }
         return build(ex.getStatus(), ex.getCode(), ex.getMessage());
     }
 
@@ -70,6 +78,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ProblemDetail> handleAccessDenied(AccessDeniedException ex) {
         return build(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "You do not have permission to access this resource");
+    }
+
+    // ---- Base de datos ----
+
+    /**
+     * Bloqueo optimista sobre Stock (@Version): dos compras del mismo sector al mismo
+     * tiempo. Una gana; la otra descubre que la fila cambió desde que la leyó. No es
+     * una falla del servidor sino un conflicto, y se resuelve reintentando: 409.
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ProblemDetail> handleOptimisticLock(OptimisticLockingFailureException ex) {
+        log.warn("Concurrent update conflict: {}", ex.getMessage());
+        return build(HttpStatus.CONFLICT, "CONCURRENT_UPDATE",
+                "The resource was modified by another request, please try again");
+    }
+
+    /** Una constraint de la base (ej. UNIQUE) rechazó la escritura. El detalle de la DB no se expone. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ProblemDetail> handleDataIntegrity(DataIntegrityViolationException ex) {
+        log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
+        return build(HttpStatus.CONFLICT, "DATA_INTEGRITY_VIOLATION", "The request conflicts with existing data");
     }
 
     // ---- MercadoPago ----

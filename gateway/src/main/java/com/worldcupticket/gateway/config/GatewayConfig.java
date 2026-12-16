@@ -21,12 +21,10 @@ public class GatewayConfig {
     private final JwtValidationFilter jwtValidationFilter;
 
     @Bean
-    public RouterFunction<ServerResponse> routeFunctionWithFilter() {
+    public RouterFunction<ServerResponse> usersRoute() {
         return RouterFunctions.route()
             .route(RequestPredicates.path("/api/auth/**"), http())
             .route(RequestPredicates.path("/api/users/**"), http())
-            // Los filtros corren en el orden en que se agregan: primero se valida
-            // el token y recién después se busca una instancia en Eureka.
             .filter(jwtValidationFilter)
             .filter(lb("ms-users"))
             .build();
@@ -36,6 +34,7 @@ public class GatewayConfig {
     public RouterFunction<ServerResponse>  catalogRoute() {
         return RouterFunctions.route()
             .route(RequestPredicates.path("/api/catalog/**"), http())
+            .filter(jwtValidationFilter)
             .filter(lb("ms-catalog"))
             .build();
     }
@@ -44,6 +43,7 @@ public class GatewayConfig {
     public RouterFunction<ServerResponse>  salesRoute() {
         return RouterFunctions.route()
             .route(RequestPredicates.path("/api/sales/**"), http())
+            .filter(jwtValidationFilter)
             .filter(lb("ms-sales"))
             .build();
     }

@@ -3,7 +3,12 @@ package com.worldcupticket.gateway.security;
 import com.worldcupticket.gateway.exception.UnauthorizedException;
 import com.worldcupticket.gateway.service.JWTService;
 
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
+import org.springframework.util.AntPathMatcher;
 import org.springframework.web.servlet.function.HandlerFilterFunction;
 import org.springframework.web.servlet.function.HandlerFunction;
 import org.springframework.web.servlet.function.ServerRequest;
@@ -22,8 +27,7 @@ public class JwtValidationFilter implements HandlerFilterFunction<ServerResponse
     @Override
     public ServerResponse filter(ServerRequest request,HandlerFunction<ServerResponse> next) throws Exception {
 
-        String path = request.path();
-        if (path.startsWith("/api/auth/") || path.startsWith("/api/catalog/")) {
+        if (isPublic(request)) {
             return next.handle(request);
         }
 
@@ -41,6 +45,29 @@ public class JwtValidationFilter implements HandlerFilterFunction<ServerResponse
 
         return next.handle(request);
 
+    }
+
+    /**
+     * Una ruta es pública solo si coincide método Y path con esta lista.
+     * Todo lo que no esté acá exige un JWT válido (deny by default).
+     *
+     * Mantener sincronizada con el SecurityConfig de cada servicio: si una ruta es
+     * pública allá pero no figura acá, el gateway la bloquea con 401.
+     */
+    private static final Map<HttpMethod, List<String>> PUBLIC_ROUTES = Map.of(
+        HttpMethod.OPTIONS, List.of("/**"),                              // preflight de CORS
+        HttpMethod.POST, List.of(
+            "/api/auth/**",                                              // login y registro
+            "/api/sales/payments/webhooks/**"),                          // MercadoPago no manda JWT
+        HttpMethod.GET, List.of(
+            "/api/catalog/**",                                           // catálogo público
+            "/api/sales/matches/*/stock"));                              // disponibilidad pública
+
+    private static final AntPathMatcher PATH_MATCHER = new AntPathMatcher();
+
+    private boolean isPublic(ServerRequest request) {
+        return PUBLIC_ROUTES.getOrDefault(request.method(), List.of()).stream()
+            .anyMatch(pattern -> PATH_MATCHER.match(pattern, request.path()));
     }
 
 }

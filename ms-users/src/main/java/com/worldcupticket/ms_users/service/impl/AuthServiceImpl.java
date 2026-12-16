@@ -8,6 +8,8 @@ import lombok.AllArgsConstructor;
 import com.worldcupticket.ms_users.dto.LoginRequestDTO;
 import com.worldcupticket.ms_users.dto.RegisterRequestDTO;
 import com.worldcupticket.ms_users.domain.User;
+import com.worldcupticket.ms_users.exception.EmailAlreadyRegisteredException;
+import com.worldcupticket.ms_users.exception.InvalidCredentialsException;
 import com.worldcupticket.ms_users.repository.UserRepository;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,6 +29,10 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public AuthResponseDTO register(RegisterRequestDTO request) {
 
+        if (userRepository.existsByEmail(request.email())) {
+            throw new EmailAlreadyRegisteredException(request.email());
+        }
+
         User user = new User();
         user.setName(request.name());
         user.setLastName(request.lastName());
@@ -43,10 +49,10 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponseDTO login(LoginRequestDTO request) {
 
         User user = userRepository.findByEmail(request.email())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(InvalidCredentialsException::new);
 
         if (!isPasswordValid(request.password(), user.getPassword())) {
-            throw new RuntimeException("Invalid password");
+            throw new InvalidCredentialsException();
         }
 
         return new AuthResponseDTO(jwtService.generateToken(user));

@@ -38,6 +38,7 @@ public class Order {
     private Status status;
     private BigDecimal price;
     private LocalDateTime expiresAt;
+    private Long paymentId;
 
     public Order(Long userId, String userEmail, List<OrderItem> items, Status status, BigDecimal price) {
         this.userId = userId;

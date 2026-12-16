@@ -25,8 +25,10 @@ public class GatewayConfig {
         return RouterFunctions.route()
             .route(RequestPredicates.path("/api/auth/**"), http())
             .route(RequestPredicates.path("/api/users/**"), http())
-            .filter(lb("ms-users"))
+            // Los filtros corren en el orden en que se agregan: primero se valida
+            // el token y recién después se busca una instancia en Eureka.
             .filter(jwtValidationFilter)
+            .filter(lb("ms-users"))
             .build();
     }
 

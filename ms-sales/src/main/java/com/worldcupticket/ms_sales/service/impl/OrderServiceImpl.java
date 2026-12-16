@@ -11,6 +11,7 @@ import java.util.stream.IntStream;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 import com.worldcupticket.ms_sales.client.UserClient;
@@ -21,7 +22,11 @@ import com.worldcupticket.ms_sales.dto.OrderItemRequestDTO;
 import com.worldcupticket.ms_sales.dto.OrderRequestDTO;
 import com.worldcupticket.ms_sales.dto.OrderResponseDTO;
 import com.worldcupticket.ms_sales.enums.Status;
+import com.worldcupticket.ms_sales.exception.EmptyCartException;
+import com.worldcupticket.ms_sales.exception.InvalidOrderStateException;
 import com.worldcupticket.ms_sales.exception.MaxTicketsExceededException;
+import com.worldcupticket.ms_sales.exception.ResourceNotFoundException;
+import com.worldcupticket.ms_sales.exception.ResourceOwnershipException;
 import com.worldcupticket.ms_sales.exception.SalesPausedException;
 import com.worldcupticket.ms_sales.messaging.OrderEventPublisher;
 import com.worldcupticket.ms_sales.repository.OrderRepository;
@@ -54,7 +59,7 @@ public class OrderServiceImpl implements OrderService {
 
 		List<OrderItemRequestDTO> cartItems = orderRequestDTO.items();
 		if (cartItems == null || cartItems.isEmpty()) {
-			throw new RuntimeException("Cart is empty");
+			throw new EmptyCartException();
 		}
 
 		int totalTickets = cartItems.stream().mapToInt(OrderItemRequestDTO::quantity).sum();
@@ -98,10 +103,10 @@ public class OrderServiceImpl implements OrderService {
 	@Override
 	public OrderResponseDTO getOrderByOrderId(Long orderId, Long userId) {
 
-	    Order order = orderRepository.findById(orderId).orElseThrow(() -> new RuntimeException("Order not found"));
+	    Order order = findOrder(orderId);
 
 		if(!order.getUserId().equals(userId)) {
-            throw new RuntimeException("This order does not belong to you");
+            throw new ResourceOwnershipException("Order", orderId);
 		}
 
 	    return OrderResponseDTO.from(order);
@@ -111,7 +116,7 @@ public class OrderServiceImpl implements OrderService {
 	@Transactional
 	public boolean completeOrder(Long orderId) {
 
-	    Order order = orderRepository.findById(orderId).orElseThrow(() -> new RuntimeException("Order not found"));
+	    Order order = findOrder(orderId);
 	    if (order.getStatus() == Status.COMPLETED) {
 	        return false;
 	    }
@@ -120,7 +125,7 @@ public class OrderServiceImpl implements OrderService {
 	            stockService.reserveStock(item.getMatchId(), item.getSectorId(), item.getQuantity());
 	        }
 	    } else if (order.getStatus() != Status.PENDING) {
-            throw new RuntimeException("Order is not pending");
+            throw new InvalidOrderStateException(orderId, order.getStatus(), Status.PENDING);
         }
 
 		order.setStatus(Status.COMPLETED);
@@ -142,12 +147,12 @@ public class OrderServiceImpl implements OrderService {
 	@Override
 	@Transactional
 	public void cancelOrder(Long orderId) {
-	    Order order = orderRepository.findById(orderId).orElseThrow(() -> new RuntimeException("Order not found"));
+	    Order order = findOrder(orderId);
 	    if (order.getStatus() == Status.CANCELLED) {
 	        return;
 	    }
 	    if(order.getStatus() != Status.PENDING) {
-            throw new RuntimeException("Order is not pending");
+            throw new InvalidOrderStateException(orderId, order.getStatus(), Status.PENDING);
         }
 
 		for (OrderItem item : order.getItems()) {
@@ -167,9 +172,17 @@ public class OrderServiceImpl implements OrderService {
 
 	}
 
+	private Order findOrder(Long orderId) {
+		return orderRepository.findById(orderId).orElseThrow(() -> new ResourceNotFoundException("Order", orderId));
+	}
+
 	private MatchCatalogDTO getMatchFromCatalog(String matchId) {
 	    String url = "http://ms-catalog/api/catalog/matches/" + matchId;
-	    return restTemplate.getForObject(url, MatchCatalogDTO.class);
+	    try {
+	        return restTemplate.getForObject(url, MatchCatalogDTO.class);
+	    } catch (HttpClientErrorException.NotFound e) {
+	        throw new ResourceNotFoundException("Match", matchId);
+	    }
 	}
 
 	private String trimTrailingSlash(String value) {

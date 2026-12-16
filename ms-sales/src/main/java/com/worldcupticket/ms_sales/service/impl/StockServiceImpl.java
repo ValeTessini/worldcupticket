@@ -4,11 +4,14 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 import com.worldcupticket.ms_sales.domain.Stock;
 import com.worldcupticket.ms_sales.dto.MatchCatalogDTO;
 import com.worldcupticket.ms_sales.dto.StockResponseDTO;
+import com.worldcupticket.ms_sales.exception.InsufficientStockException;
+import com.worldcupticket.ms_sales.exception.ResourceNotFoundException;
 import com.worldcupticket.ms_sales.repository.StockRepository;
 import com.worldcupticket.ms_sales.service.StockService;
 
@@ -26,7 +29,7 @@ public class StockServiceImpl implements StockService {
         return getOrCreateStockForMatch(matchId).stream()
             .filter(stock -> stock.getSectorId().equals(sectorId))
             .findFirst()
-            .orElseThrow(() -> new RuntimeException("Stock not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("Sector", sectorId));
     }
 
     @Override
@@ -35,7 +38,7 @@ public class StockServiceImpl implements StockService {
         Stock stock = findByMatchIdAndSectorId(matchId, sectorId);
 
         if (stock.getSoldTickets() + quantity > stock.getTotalCapacity()) {
-            throw new RuntimeException("Not enough stock for sector " + sectorId);
+            throw new InsufficientStockException(sectorId);
         }
 
         stock.setSoldTickets(stock.getSoldTickets() + quantity);
@@ -82,7 +85,11 @@ public class StockServiceImpl implements StockService {
 
     private MatchCatalogDTO getMatchFromCatalog(String matchId) {
         String url = "http://ms-catalog/api/catalog/matches/" + matchId;
-        return restTemplate.getForObject(url, MatchCatalogDTO.class);
+        try {
+            return restTemplate.getForObject(url, MatchCatalogDTO.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new ResourceNotFoundException("Match", matchId);
+        }
     }
 
 }

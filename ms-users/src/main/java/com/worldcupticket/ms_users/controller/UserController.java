@@ -14,6 +14,8 @@ import com.worldcupticket.ms_users.service.UserService;
 
 import lombok.AllArgsConstructor;
 
+import jakarta.validation.Valid;
+
 @RestController
 @AllArgsConstructor
 @RequestMapping("/api/users")
@@ -27,8 +29,7 @@ public class UserController {
     }
 
     @PutMapping("/me")
-    public ResponseEntity<UserDTO> updateCurrentUser(Authentication authentication,
-            @RequestBody UpdateProfileRequestDTO request) {
+    public ResponseEntity<UserDTO> updateCurrentUser(Authentication authentication, @Valid @RequestBody UpdateProfileRequestDTO request) {
         return ResponseEntity.ok(userService.updateProfile(Long.parseLong(authentication.getName()), request));
     }
 }

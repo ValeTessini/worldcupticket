@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -34,6 +35,11 @@ import com.worldcupticket.ms_sales.dto.MatchCatalogDTO;
 import com.worldcupticket.ms_sales.dto.StadiumSectorCatalogDTO;
 import com.worldcupticket.ms_sales.dto.TicketResponseDTO;
 import com.worldcupticket.ms_sales.enums.Status;
+import com.worldcupticket.ms_sales.exception.ResourceNotFoundException;
+import com.worldcupticket.ms_sales.exception.ResourceOwnershipException;
+import com.worldcupticket.ms_sales.exception.TicketNotAvailableException;
+import com.worldcupticket.ms_sales.exception.PdfGenerationException;
+import com.worldcupticket.ms_sales.exception.QrGenerationException;
 import com.worldcupticket.ms_sales.repository.OrderItemRepository;
 import com.worldcupticket.ms_sales.repository.OrderRepository;
 import com.worldcupticket.ms_sales.service.TicketService;
@@ -87,28 +93,35 @@ public class TicketServiceImpl implements TicketService {
 
     private TicketRef getCompletedTicket(String ticketId, Long userId) {
         if (ticketId == null || !ticketId.contains("-")) {
-            throw new RuntimeException("Ticket not found");
+            throw new ResourceNotFoundException("Ticket", ticketId);
         }
 
         String[] parts = ticketId.split("-");
         if (parts.length != 2) {
-            throw new RuntimeException("Ticket not found");
+            throw new ResourceNotFoundException("Ticket", ticketId);
         }
 
-        Long itemId = Long.parseLong(parts[0]);
-        int number = Integer.parseInt(parts[1]);
+        // Un id que no es "número-número" (ej. "abc-1") es un error del cliente: 404, no 500.
+        Long itemId;
+        int number;
+        try {
+            itemId = Long.parseLong(parts[0]);
+            number = Integer.parseInt(parts[1]);
+        } catch (NumberFormatException ex) {
+            throw new ResourceNotFoundException("Ticket", ticketId);
+        }
 
         OrderItem item = orderItemRepository.findById(itemId)
-            .orElseThrow(() -> new RuntimeException("Ticket not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("Ticket", ticketId));
 
         if (!item.getOrder().getUserId().equals(userId)) {
-            throw new RuntimeException("This ticket does not belong to you");
+            throw new ResourceOwnershipException("Ticket", ticketId);
         }
         if (item.getOrder().getStatus() != Status.COMPLETED) {
-            throw new RuntimeException("Ticket is not available yet");
+            throw new TicketNotAvailableException(ticketId);
         }
         if (number < 1 || number > item.getQuantity()) {
-            throw new RuntimeException("Ticket not found");
+            throw new ResourceNotFoundException("Ticket", ticketId);
         }
 
         return new TicketRef(item, number);
@@ -173,7 +186,7 @@ public class TicketServiceImpl implements TicketService {
             qr.setAlignment(Element.ALIGN_CENTER);
             document.add(qr);
         } catch (Exception ex) {
-            throw new IllegalStateException("Error generando PDF de la entrada", ex);
+            throw new PdfGenerationException(ex);
         } finally {
             document.close();
         }
@@ -202,7 +215,7 @@ public class TicketServiceImpl implements TicketService {
         try {
             return objectMapper.writeValueAsString(payload);
         } catch (IOException e) {
-            throw new IllegalStateException("Error building QR payload", e);
+            throw new QrGenerationException(e);
         }
     }
 
@@ -215,13 +228,17 @@ public class TicketServiceImpl implements TicketService {
                 return baos.toByteArray();
             }
         } catch (WriterException | IOException e) {
-            throw new IllegalStateException("Error generando QR", e);
+            throw new QrGenerationException(e);
         }
     }
 
     private MatchCatalogDTO getMatchFromCatalog(String matchId) {
         String url = "http://ms-catalog/api/catalog/matches/" + matchId;
-        return restTemplate.getForObject(url, MatchCatalogDTO.class);
+        try {
+            return restTemplate.getForObject(url, MatchCatalogDTO.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new ResourceNotFoundException("Match", matchId);
+        }
     }
 
     private record TicketRef(OrderItem item, int number) {

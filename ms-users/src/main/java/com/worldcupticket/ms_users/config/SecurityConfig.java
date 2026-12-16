@@ -11,21 +11,25 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import com.worldcupticket.ms_users.security.JwtAuthenticationFilter;
+import com.worldcupticket.ms_users.security.ProblemDetailsSecurityHandler;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
-
-
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter,
+            ProblemDetailsSecurityHandler securityHandler) throws Exception {
         http
         .csrf(csrf -> csrf.disable())
         .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**", "/actuator/health", "/actuator/info",
                         "/actuator/prometheus").permitAll()
                 .anyRequest().authenticated()
+        )
+        .exceptionHandling(ex -> ex
+                .authenticationEntryPoint(securityHandler)
+                .accessDeniedHandler(securityHandler)
         )
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

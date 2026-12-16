@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.worldcupticket.ms_sales.exception.EventPublishException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -35,7 +36,7 @@ public class OrderEventPublisher {
             rabbitTemplate.convertAndSend(ORDER_CONFIRMED_EXCHANGE, ORDER_CONFIRMED_ROUTING_KEY,
                     objectMapper.writeValueAsString(event));
         } catch (JsonProcessingException ex) {
-            throw new IllegalStateException("Error publicando evento de orden confirmada", ex);
+            throw new EventPublishException(ORDER_CONFIRMED_ROUTING_KEY, ex);
         }
     }
 }

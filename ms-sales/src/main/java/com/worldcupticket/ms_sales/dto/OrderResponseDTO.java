@@ -1,6 +1,7 @@
 package com.worldcupticket.ms_sales.dto;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import com.worldcupticket.ms_sales.domain.Order;
@@ -11,7 +12,8 @@ public record OrderResponseDTO(
     String userId,
     List<OrderItemResponseDTO> items,
     Status status,
-    BigDecimal totalAmount
+    BigDecimal totalAmount,
+    LocalDateTime expiresAt
 ) {
 
     public static OrderResponseDTO from(Order order) {
@@ -22,7 +24,8 @@ public record OrderResponseDTO(
                 .map(item -> new OrderItemResponseDTO(item.getMatchId(), item.getSectorId(), item.getQuantity(), item.getUnitPrice()))
                 .toList(),
             order.getStatus(),
-            order.getPrice()
+            order.getPrice(),
+            order.getExpiresAt()
         );
     }
 }

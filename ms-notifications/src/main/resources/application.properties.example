@@ -1,0 +1,19 @@
+#microservice configuration
+spring.application.name=ms-notifications
+server.port=8085
+
+#Mail configuration (MailHog, el servidor de mail falso de docker-compose)
+# Los mails no salen a internet: se ven en http://localhost:8025
+spring.mail.host=mailhog
+spring.mail.port=1025
+
+#RabbitMQ configuration
+# El usuario y la contraseña llegan por variables de entorno (SPRING_RABBITMQ_USERNAME / _PASSWORD) desde docker-compose
+spring.rabbitmq.host=rabbitmq
+spring.rabbitmq.port=5672
+
+#eureka configuration
+eureka.client.service-url.defaultZone=http://eureka-server:8761/eureka/
+
+#Actuator configuration
+management.endpoints.web.exposure.include=health,info,prometheus

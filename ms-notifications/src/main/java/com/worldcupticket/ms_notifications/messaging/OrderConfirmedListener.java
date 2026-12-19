@@ -45,7 +45,7 @@ public class OrderConfirmedListener {
             for (int i = 0; i < ticketIds.size(); i++) {
                 String ticketId = ticketIds.get(i);
                 byte[] qrImage = notificationService.generateQr(
-                        "order:" + orderId + ";ticket:" + ticketId + ";email:" + email);
+                        notificationService.buildTicketValidationUrl(ticketId));
                 attachments.put("ticket-" + (i + 1) + "-qr.png", qrImage);
             }
 

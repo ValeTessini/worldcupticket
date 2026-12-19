@@ -8,9 +8,11 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.worldcupticket.ms_sales.dto.TicketResponseDTO;
+import com.worldcupticket.ms_sales.dto.TicketValidationDTO;
 import com.worldcupticket.ms_sales.service.TicketService;
 
 import lombok.AllArgsConstructor;
@@ -40,6 +42,12 @@ public class TicketController {
                 .contentType(MediaType.APPLICATION_PDF)
                 .header("Content-Disposition", "attachment; filename=\"ticket-" + ticketId + ".pdf\"")
                 .body(pdf);
+    }
+
+    @GetMapping("/{ticketId}/validate")
+    public ResponseEntity<TicketValidationDTO> validateTicket(@PathVariable String ticketId,
+            @RequestParam(value = "sig", required = false) String signature) {
+        return ResponseEntity.ok(ticketService.validateTicket(ticketId, signature));
     }
 
 }

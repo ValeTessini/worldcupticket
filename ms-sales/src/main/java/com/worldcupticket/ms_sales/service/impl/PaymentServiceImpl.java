@@ -1,5 +1,6 @@
 package com.worldcupticket.ms_sales.service.impl;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -42,6 +43,9 @@ public class PaymentServiceImpl implements PaymentService {
 
 	@Value("${app.currency:ARS}")
 	private String currency;
+
+	@Value("${app.usd-to-ars-rate:1000}")
+	private BigDecimal usdToArsRate;
 
 	@Value("${app.mercadopago.sandbox:true}")
 	private boolean sandbox;
@@ -91,7 +95,7 @@ public class PaymentServiceImpl implements PaymentService {
 				.id(item.matchId() + ":" + item.sectorId())
 				.title("Partido " + item.matchId() + " - Sector " + item.sectorId())
 				.quantity(item.quantity())
-				.unitPrice(item.unitPrice())
+				.unitPrice(item.unitPrice().multiply(usdToArsRate))
 				.currencyId(currency)
 				.build();
 	}

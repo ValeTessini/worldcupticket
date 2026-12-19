@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.worldcupticket.ms_catalog.dto.MatchDTO;
 import com.worldcupticket.ms_catalog.dto.MatchRequestDTO;
 import com.worldcupticket.ms_catalog.dto.SalesStatusDTO;
+import com.worldcupticket.ms_catalog.messaging.MatchEventPublisher;
 import com.worldcupticket.ms_catalog.service.MatchService;
 
 import lombok.AllArgsConstructor;
@@ -24,6 +25,7 @@ import lombok.AllArgsConstructor;
 public class AdminMatchController {
 
     private final MatchService matchService;
+    private final MatchEventPublisher matchEventPublisher;
 
     @PostMapping
     public ResponseEntity<MatchDTO> createMatch(@RequestBody MatchRequestDTO request) {
@@ -32,17 +34,22 @@ public class AdminMatchController {
 
     @PutMapping("/{id}")
     public ResponseEntity<MatchDTO> updateMatch(@PathVariable String id, @RequestBody MatchRequestDTO request) {
-        return ResponseEntity.ok(matchService.updateMatch(id, request));
+        MatchDTO updated = matchService.updateMatch(id, request);
+        matchEventPublisher.publishMatchChanged(id, "updated");
+        return ResponseEntity.ok(updated);
     }
 
     @PatchMapping("/{id}/sales")
     public ResponseEntity<MatchDTO> setSalesEnabled(@PathVariable String id, @RequestBody SalesStatusDTO request) {
-        return ResponseEntity.ok(matchService.setSalesEnabled(id, request.enabled()));
+        MatchDTO updated = matchService.setSalesEnabled(id, request.enabled());
+        matchEventPublisher.publishMatchChanged(id, request.enabled() ? "sales-resumed" : "sales-paused");
+        return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteMatch(@PathVariable String id) {
         matchService.deleteMatch(id);
+        matchEventPublisher.publishMatchChanged(id, "deleted");
         return ResponseEntity.noContent().build();
     }
 }

@@ -23,7 +23,21 @@ eureka.client.service-url.defaultZone=http://eureka-server:8761/eureka/
 mercadopago.access-token=
 mercadopago.webhook-secret=
 
+#Public URLs y reglas de negocio
+app.public-url=http://localhost:8080
 app.back-url=
+app.frontend-url=http://localhost:3000
+app.currency=ARS
+app.usd-to-ars-rate=1000
+app.reservation-ttl-seconds=40
+app.mercadopago.sandbox=true
+ticket.qr.secret=
+
+#RabbitMQ
+spring.rabbitmq.host=rabbitmq
+spring.rabbitmq.port=5672
+spring.rabbitmq.username=worldcup
+spring.rabbitmq.password=
 
 management.endpoints.web.exposure.include=health,info,prometheus,circuitbreakers
 

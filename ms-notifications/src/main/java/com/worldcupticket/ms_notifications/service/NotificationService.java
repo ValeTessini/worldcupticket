@@ -1,8 +1,15 @@
 package com.worldcupticket.ms_notifications.service;
 
 import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import java.util.Map;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -22,8 +29,31 @@ public class NotificationService {
 
     private final JavaMailSender mailSender;
 
+    @Value("${app.public-url:http://localhost:8080}")
+    private String publicUrl;
+
+    @Value("${ticket.qr.secret:}")
+    private String qrSecret;
+
     public NotificationService(JavaMailSender mailSender) {
         this.mailSender = mailSender;
+    }
+
+    public String buildTicketValidationUrl(String ticketId) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(
+                (qrSecret == null ? "" : qrSecret).getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            String signature = HexFormat.of().formatHex(
+                mac.doFinal(ticketId.getBytes(StandardCharsets.UTF_8)));
+            String base = publicUrl == null ? "" : publicUrl;
+            if (base.endsWith("/")) {
+                base = base.substring(0, base.length() - 1);
+            }
+            return base + "/validate/ticket/" + ticketId + "?sig=" + signature;
+        } catch (Exception ex) {
+            throw new IllegalStateException("Error generando URL de validación", ex);
+        }
     }
 
     public byte[] generateQr(String payload) {

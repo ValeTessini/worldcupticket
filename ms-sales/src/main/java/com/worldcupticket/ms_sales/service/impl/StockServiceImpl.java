@@ -1,6 +1,11 @@
 package com.worldcupticket.ms_sales.service.impl;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -8,7 +13,10 @@ import org.springframework.web.client.RestTemplate;
 
 import com.worldcupticket.ms_sales.domain.Stock;
 import com.worldcupticket.ms_sales.dto.MatchCatalogDTO;
+import com.worldcupticket.ms_sales.dto.StadiumSectorCatalogDTO;
 import com.worldcupticket.ms_sales.dto.StockResponseDTO;
+import com.worldcupticket.ms_sales.exception.SectorUnavailableException;
+import com.worldcupticket.ms_sales.exception.StockUnavailableException;
 import com.worldcupticket.ms_sales.repository.StockRepository;
 import com.worldcupticket.ms_sales.service.StockService;
 
@@ -23,61 +31,107 @@ public class StockServiceImpl implements StockService {
 
     @Override
     public Stock findByMatchIdAndSectorId(String matchId, String sectorId) {
-        return getOrCreateStockForMatch(matchId).stream()
+        MatchCatalogDTO match = getMatchFromCatalog(matchId);
+        boolean sectorExists = match.stadium().sectors().stream()
+            .anyMatch(sector -> sector.id().equals(sectorId));
+        if (!sectorExists) {
+            throw new SectorUnavailableException();
+        }
+
+        return getOrCreateStockForMatch(matchId, match).stream()
             .filter(stock -> stock.getSectorId().equals(sectorId))
             .findFirst()
-            .orElseThrow(() -> new RuntimeException("Stock not found"));
+            .orElseThrow(SectorUnavailableException::new);
     }
 
     @Override
     @Transactional
     public void reserveStock(String matchId, String sectorId, Integer quantity) {
+        if (quantity == null || quantity <= 0) {
+            throw new StockUnavailableException();
+        }
         Stock stock = findByMatchIdAndSectorId(matchId, sectorId);
+        int total = stock.getTotalCapacity() == null ? 0 : stock.getTotalCapacity();
+        int sold = stock.getSoldTickets() == null ? 0 : stock.getSoldTickets();
 
-        if (stock.getSoldTickets() + quantity > stock.getTotalCapacity()) {
-            throw new RuntimeException("Not enough stock for sector " + sectorId);
+        if (total <= 0 || sold + quantity > total) {
+            throw new StockUnavailableException();
         }
 
-        stock.setSoldTickets(stock.getSoldTickets() + quantity);
+        stock.setSoldTickets(sold + quantity);
         stockRepository.save(stock);
     }
 
     @Override
     @Transactional
     public void releaseStock(String matchId, String sectorId, Integer quantity) {
-        Stock stock = findByMatchIdAndSectorId(matchId, sectorId);
-        stock.setSoldTickets(stock.getSoldTickets() - quantity);
+        Stock stock = stockRepository.findByMatchIdAndSectorId(matchId, sectorId)
+            .orElseThrow(SectorUnavailableException::new);
+        int sold = stock.getSoldTickets() == null ? 0 : stock.getSoldTickets();
+        int amount = quantity == null ? 0 : Math.max(0, quantity);
+        stock.setSoldTickets(Math.max(0, sold - amount));
         stockRepository.save(stock);
     }
 
     @Override
     public List<StockResponseDTO> getAvailabilityByMatch(String matchId) {
-        return getOrCreateStockForMatch(matchId).stream()
-            .map(stock -> new StockResponseDTO(stock.getSectorId(), stock.getTotalCapacity() - stock.getSoldTickets()))
+        MatchCatalogDTO match = getMatchFromCatalog(matchId);
+        Set<String> currentSectors = match.stadium().sectors().stream()
+            .map(StadiumSectorCatalogDTO::id)
+            .collect(Collectors.toSet());
+
+        return getOrCreateStockForMatch(matchId, match).stream()
+            .filter(stock -> currentSectors.contains(stock.getSectorId()))
+            .map(stock -> {
+                int total = stock.getTotalCapacity() == null ? 0 : stock.getTotalCapacity();
+                int sold = stock.getSoldTickets() == null ? 0 : stock.getSoldTickets();
+                return new StockResponseDTO(stock.getSectorId(), Math.max(0, total - sold));
+            })
             .toList();
     }
 
     private List<Stock> getOrCreateStockForMatch(String matchId) {
-        List<Stock> existing = stockRepository.findByMatchId(matchId);
+        return getOrCreateStockForMatch(matchId, getMatchFromCatalog(matchId));
+    }
 
-        if (!existing.isEmpty()) {
-            return existing;
+    private List<Stock> getOrCreateStockForMatch(String matchId, MatchCatalogDTO match) {
+        Map<String, Integer> capacities = match.stadium().sectors().stream()
+            .collect(Collectors.toMap(
+                StadiumSectorCatalogDTO::id,
+                sector -> sector.capacity() == null ? 0 : sector.capacity(),
+                (first, second) -> first));
+
+        List<Stock> existing = new ArrayList<>(stockRepository.findByMatchId(matchId));
+        Set<String> existingSectorIds = existing.stream()
+            .map(Stock::getSectorId)
+            .collect(Collectors.toCollection(HashSet::new));
+
+        List<Stock> dirty = new ArrayList<>();
+        for (Stock stock : existing) {
+            Integer capacity = capacities.get(stock.getSectorId());
+            if (capacity != null && !capacity.equals(stock.getTotalCapacity())) {
+                stock.setTotalCapacity(capacity);
+                dirty.add(stock);
+            }
         }
 
-        MatchCatalogDTO match = getMatchFromCatalog(matchId);
+        for (StadiumSectorCatalogDTO sector : match.stadium().sectors()) {
+            if (existingSectorIds.contains(sector.id())) {
+                continue;
+            }
+            Stock stock = new Stock();
+            stock.setMatchId(matchId);
+            stock.setSectorId(sector.id());
+            stock.setTotalCapacity(sector.capacity() == null ? 0 : sector.capacity());
+            stock.setSoldTickets(0);
+            existing.add(stock);
+            dirty.add(stock);
+        }
 
-        List<Stock> newStock = match.stadium().sectors().stream()
-            .map(sector -> {
-                Stock stock = new Stock();
-                stock.setMatchId(matchId);
-                stock.setSectorId(sector.id());
-                stock.setTotalCapacity(sector.capacity());
-                stock.setSoldTickets(0);
-                return stock;
-            })
-            .toList();
-
-        return stockRepository.saveAll(newStock);
+        if (!dirty.isEmpty()) {
+            stockRepository.saveAll(dirty);
+        }
+        return existing;
     }
 
     private MatchCatalogDTO getMatchFromCatalog(String matchId) {

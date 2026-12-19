@@ -11,3 +11,9 @@ jwt.expiration=86400000
 
 #eureka configuration
 eureka.client.service-url.defaultZone=http://eureka-server:8761/eureka/
+
+#RabbitMQ (eventos de cambios de partido)
+spring.rabbitmq.host=rabbitmq
+spring.rabbitmq.port=5672
+spring.rabbitmq.username=worldcup
+spring.rabbitmq.password=

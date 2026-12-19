@@ -16,13 +16,16 @@ import org.springframework.web.client.RestTemplate;
 import com.worldcupticket.ms_sales.client.UserClient;
 import com.worldcupticket.ms_sales.domain.Order;
 import com.worldcupticket.ms_sales.domain.OrderItem;
+import com.worldcupticket.ms_sales.domain.Stock;
 import com.worldcupticket.ms_sales.dto.MatchCatalogDTO;
 import com.worldcupticket.ms_sales.dto.OrderItemRequestDTO;
 import com.worldcupticket.ms_sales.dto.OrderRequestDTO;
 import com.worldcupticket.ms_sales.dto.OrderResponseDTO;
 import com.worldcupticket.ms_sales.enums.Status;
+import com.worldcupticket.ms_sales.exception.InvalidOrderException;
 import com.worldcupticket.ms_sales.exception.MaxTicketsExceededException;
 import com.worldcupticket.ms_sales.exception.SalesPausedException;
+import com.worldcupticket.ms_sales.exception.SectorUnavailableException;
 import com.worldcupticket.ms_sales.messaging.OrderEventPublisher;
 import com.worldcupticket.ms_sales.repository.OrderRepository;
 import com.worldcupticket.ms_sales.service.OrderItemService;
@@ -54,16 +57,17 @@ public class OrderServiceImpl implements OrderService {
 
 		List<OrderItemRequestDTO> cartItems = orderRequestDTO.items();
 		if (cartItems == null || cartItems.isEmpty()) {
-			throw new RuntimeException("Cart is empty");
+			throw new InvalidOrderException("Tu carrito está vacío.");
 		}
 
-		int totalTickets = cartItems.stream().mapToInt(OrderItemRequestDTO::quantity).sum();
+		int totalTickets = cartItems.stream()
+			.mapToInt(OrderItemRequestDTO::quantity)
+			.sum();
+		if (cartItems.stream().anyMatch(item -> item.quantity() <= 0)) {
+			throw new InvalidOrderException("La cantidad de entradas debe ser mayor a cero.");
+		}
 		if (totalTickets > 6) {
 			throw new MaxTicketsExceededException();
-		}
-
-		for (OrderItemRequestDTO item : cartItems) {
-			stockService.reserveStock(item.matchId(), item.sectorId(), item.quantity());
 		}
 
 		Map<String, MatchCatalogDTO> catalogByMatchId = cartItems.stream()
@@ -71,10 +75,25 @@ public class OrderServiceImpl implements OrderService {
 			.distinct()
 			.collect(Collectors.toMap(Function.identity(), this::getMatchFromCatalog));
 
-		boolean salesPaused = catalogByMatchId.values().stream()
-			.anyMatch(match -> Boolean.FALSE.equals(match.salesEnabled()));
-		if (salesPaused) {
-			throw new SalesPausedException();
+		for (OrderItemRequestDTO item : cartItems) {
+			MatchCatalogDTO match = catalogByMatchId.get(item.matchId());
+			if (match == null) {
+				throw new InvalidOrderException("Uno de los partidos del carrito ya no está disponible.");
+			}
+			if (Boolean.FALSE.equals(match.salesEnabled())) {
+				throw new SalesPausedException();
+			}
+			boolean hasSector = match.stadium().sectors().stream()
+				.anyMatch(sector -> sector.id().equals(item.sectorId()))
+				&& match.sectorsPrice().stream()
+					.anyMatch(sector -> sector.sectorId().equals(item.sectorId()));
+			if (!hasSector) {
+				throw new SectorUnavailableException();
+			}
+		}
+
+		for (OrderItemRequestDTO item : cartItems) {
+			stockService.reserveStock(item.matchId(), item.sectorId(), item.quantity());
 		}
 
 		String userEmail = userClient.getCurrentUserEmail(authorization);
@@ -90,7 +109,7 @@ public class OrderServiceImpl implements OrderService {
 
 	@Override
 	public List<OrderResponseDTO> getOrdersByUserId(Long userId) {
-		return orderRepository.findByUserId(userId).stream()
+		return orderRepository.findByUserIdOrderByIdDesc(userId).stream()
 			.map(OrderResponseDTO::from)
 			.toList();
 	}
@@ -115,13 +134,64 @@ public class OrderServiceImpl implements OrderService {
 	    if (order.getStatus() == Status.COMPLETED) {
 	        return false;
 	    }
-	    if (order.getStatus() == Status.CANCELLED) {
-	        for (OrderItem item : order.getItems()) {
-	            stockService.reserveStock(item.getMatchId(), item.getSectorId(), item.getQuantity());
-	        }
-	    } else if (order.getStatus() != Status.PENDING) {
+	    boolean isPending = order.getStatus() == Status.PENDING;
+	    if (!isPending && order.getStatus() != Status.CANCELLED) {
             throw new RuntimeException("Order is not pending");
         }
+
+		Map<String, MatchCatalogDTO> catalogByMatchId = order.getItems().stream()
+			.map(OrderItem::getMatchId)
+			.distinct()
+			.collect(Collectors.toMap(Function.identity(), this::getMatchFromCatalog));
+
+		boolean fulfillable = order.getItems().stream().allMatch(item -> {
+			MatchCatalogDTO match = catalogByMatchId.get(item.getMatchId());
+			if (match == null || Boolean.FALSE.equals(match.salesEnabled())) {
+				return false;
+			}
+			boolean hasSector = match.stadium().sectors().stream()
+				.anyMatch(sector -> sector.id().equals(item.getSectorId()));
+			BigDecimal currentPrice = match.sectorsPrice().stream()
+				.filter(sector -> sector.sectorId().equals(item.getSectorId()))
+				.map(sector -> sector.price())
+				.findFirst()
+				.orElse(null);
+			if (!hasSector || currentPrice == null
+					|| currentPrice.compareTo(item.getUnitPrice()) != 0) {
+				return false;
+			}
+			try {
+				Stock stock = stockService.findByMatchIdAndSectorId(item.getMatchId(), item.getSectorId());
+				int total = stock.getTotalCapacity() == null ? 0 : stock.getTotalCapacity();
+				int sold = stock.getSoldTickets() == null ? 0 : stock.getSoldTickets();
+				if (total <= 0 || sold > total) {
+					return false;
+				}
+				return isPending || total - sold >= item.getQuantity();
+			} catch (RuntimeException ex) {
+				return false;
+			}
+		});
+
+		if (!fulfillable) {
+			if (isPending) {
+				for (OrderItem item : order.getItems()) {
+					try {
+						stockService.releaseStock(item.getMatchId(), item.getSectorId(), item.getQuantity());
+					} catch (RuntimeException ignored) {
+					}
+				}
+			}
+			order.setStatus(Status.CANCELLED);
+			orderRepository.save(order);
+			return false;
+		}
+
+		if (!isPending) {
+			for (OrderItem item : order.getItems()) {
+				stockService.reserveStock(item.getMatchId(), item.getSectorId(), item.getQuantity());
+			}
+		}
 
 		order.setStatus(Status.COMPLETED);
 		orderRepository.save(order);

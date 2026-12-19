@@ -2,16 +2,24 @@ package com.worldcupticket.ms_sales.service.impl;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.format.DateTimeFormatter;
-import java.util.LinkedHashMap;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+
+import java.util.LinkedHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.zxing.BarcodeFormat;
@@ -33,15 +41,16 @@ import com.worldcupticket.ms_sales.domain.OrderItem;
 import com.worldcupticket.ms_sales.dto.MatchCatalogDTO;
 import com.worldcupticket.ms_sales.dto.StadiumSectorCatalogDTO;
 import com.worldcupticket.ms_sales.dto.TicketResponseDTO;
+import com.worldcupticket.ms_sales.dto.TicketValidationDTO;
 import com.worldcupticket.ms_sales.enums.Status;
 import com.worldcupticket.ms_sales.repository.OrderItemRepository;
 import com.worldcupticket.ms_sales.repository.OrderRepository;
 import com.worldcupticket.ms_sales.service.TicketService;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class TicketServiceImpl implements TicketService {
 
     private static final int QR_SIZE = 300;
@@ -50,6 +59,12 @@ public class TicketServiceImpl implements TicketService {
     private final OrderItemRepository orderItemRepository;
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
+
+    @Value("${app.public-url:http://localhost:8080}")
+    private String publicUrl;
+
+    @Value("${ticket.qr.secret:}")
+    private String qrSecret;
 
     @Override
     public List<TicketResponseDTO> getMyTickets(Long userId) {
@@ -85,7 +100,39 @@ public class TicketServiceImpl implements TicketService {
         return generatePdf(ref, ticket);
     }
 
+    @Override
+    public TicketValidationDTO validateTicket(String ticketId, String signature) {
+        try {
+            if (!isValidSignature(ticketId, signature)) {
+                return new TicketValidationDTO(false, "Firma de QR inválida.", null);
+            }
+            TicketRef ref = parseTicket(ticketId);
+            if (ref.item().getOrder().getStatus() != Status.COMPLETED) {
+                return new TicketValidationDTO(false, "La entrada no está confirmada.", null);
+            }
+            TicketResponseDTO ticket = toTicketResponseDTO(
+                ref.item(), getMatchFromCatalog(ref.item().getMatchId()), ref.number());
+            return new TicketValidationDTO(true, "Entrada válida.", ticket);
+        } catch (RuntimeException ex) {
+            return new TicketValidationDTO(false, "Entrada no encontrada o inválida.", null);
+        }
+    }
+
     private TicketRef getCompletedTicket(String ticketId, Long userId) {
+        TicketRef ref = parseTicket(ticketId);
+        OrderItem item = ref.item();
+
+        if (!item.getOrder().getUserId().equals(userId)) {
+            throw new RuntimeException("This ticket does not belong to you");
+        }
+        if (item.getOrder().getStatus() != Status.COMPLETED) {
+            throw new RuntimeException("Ticket is not available yet");
+        }
+
+        return ref;
+    }
+
+    private TicketRef parseTicket(String ticketId) {
         if (ticketId == null || !ticketId.contains("-")) {
             throw new RuntimeException("Ticket not found");
         }
@@ -101,12 +148,6 @@ public class TicketServiceImpl implements TicketService {
         OrderItem item = orderItemRepository.findById(itemId)
             .orElseThrow(() -> new RuntimeException("Ticket not found"));
 
-        if (!item.getOrder().getUserId().equals(userId)) {
-            throw new RuntimeException("This ticket does not belong to you");
-        }
-        if (item.getOrder().getStatus() != Status.COMPLETED) {
-            throw new RuntimeException("Ticket is not available yet");
-        }
         if (number < 1 || number > item.getQuantity()) {
             throw new RuntimeException("Ticket not found");
         }
@@ -190,20 +231,36 @@ public class TicketServiceImpl implements TicketService {
     }
 
     private String buildQrPayload(TicketRef ref) {
-        OrderItem item = ref.item();
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("orderId", item.getOrder().getId());
-        payload.put("ticketId", item.getId() + "-" + ref.number());
-        payload.put("ticketNumber", ref.number());
-        payload.put("matchId", item.getMatchId());
-        payload.put("sectorId", item.getSectorId());
-        payload.put("quantity", 1);
+        String ticketId = ref.item().getId() + "-" + ref.number();
+        return trimTrailingSlash(publicUrl) + "/validate/ticket/" + ticketId + "?sig=" + sign(ticketId);
+    }
 
+    private String sign(String ticketId) {
         try {
-            return objectMapper.writeValueAsString(payload);
-        } catch (IOException e) {
-            throw new IllegalStateException("Error building QR payload", e);
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(
+                (qrSecret == null ? "" : qrSecret).getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return HexFormat.of().formatHex(mac.doFinal(ticketId.getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception ex) {
+            throw new IllegalStateException("Error firmando QR", ex);
         }
+    }
+
+    private boolean isValidSignature(String ticketId, String signature) {
+        if (ticketId == null || signature == null) {
+            return false;
+        }
+        String expected = sign(ticketId);
+        return MessageDigest.isEqual(
+            expected.getBytes(StandardCharsets.UTF_8),
+            signature.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String trimTrailingSlash(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.endsWith("/") ? value.substring(0, value.length() - 1) : value;
     }
 
     private byte[] generateQr(String payload) {

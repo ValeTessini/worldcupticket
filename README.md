@@ -60,9 +60,13 @@ ADMIN_PASSWORD=...
 APP_PUBLIC_URL=https://<tu-tunel-publico>
 APP_BACK_URL=https://<tu-tunel-publico>
 APP_FRONTEND_URL=http://localhost:3000
+TICKET_QR_SECRET=...
+USD_TO_ARS_RATE=1000
 ```
 
 `APP_PUBLIC_URL` debe ser accesible desde Internet para que MercadoPago entregue el webhook. `APP_BACK_URL` es la URL HTTPS a la que MercadoPago devuelve al usuario; `/payment/*` redirige automáticamente a `APP_FRONTEND_URL` cuando el retorno llega por un túnel `trycloudflare.com`. El checkout se abre en una pestaña nueva para mantener la aplicación abierta.
+
+Los precios del catálogo y del frontend se muestran en **USD**; MercadoPago procesa el cobro en **ARS** convirtiendo con `USD_TO_ARS_RATE`. `TICKET_QR_SECRET` firma las URLs de validación de los QR (debe coincidir entre `ms-sales` y `ms-notifications`).
 
 El usuario administrador se crea/actualiza al iniciar `ms-users` usando `ADMIN_EMAIL` y `ADMIN_PASSWORD`.
 
@@ -90,12 +94,15 @@ npm run dev
 
 ## Funcionalidades
 
-- Catálogo de **104 partidos** (72 de fase de grupos + 32 de eliminación directa) y **16 estadios**.
+- Catálogo de **104 partidos** (72 de fase de grupos + 32 de eliminación directa) y **16 estadios**; el contador del home se actualiza con la cantidad real del catálogo.
 - Reserva de **40 segundos**, máximo **6 entradas por orden** y liberación automática de stock al expirar.
-- Pago sandbox de MercadoPago con preferencia, webhook firmado (`x-signature` / HMAC-SHA256), idempotencia y circuit breaker Resilience4J (`mercadoPagoCB`).
-- **Un QR y un PDF por entrada individual**, no por línea de compra.
-- Mail asíncrono al email registrado con un adjunto QR por entrada.
-- Panel admin (`/admin`): ABM de partidos, precios, sectores/capacidad/VIP, pausa de ventas y reportes.
+- Carrito aislado por sesión de usuario, filtros del home persistidos en la URL, historial de compras ordenado del más reciente al más antiguo y errores legibles ante caídas de servicios.
+- Login con límite de intentos fallidos (`429` tras 5 fallos en 5 minutos).
+- Pago sandbox de MercadoPago con preferencia en ARS, webhook firmado (`x-signature` / HMAC-SHA256), idempotencia y circuit breaker Resilience4J (`mercadoPagoCB`).
+- **Un QR y un PDF por entrada individual**, no por línea de compra. Cada QR es una URL firmada (`/validate/ticket/{ticketId}?sig=...`) que abre una página pública de validación.
+- Mail asíncrono al email registrado con un adjunto QR por entrada y aviso a usuarios afectados cuando el admin modifica, pausa o elimina un partido.
+- Stock sincronizado con la capacidad real de los sectores del estadio; al confirmar un pago se revalidan ventas activas, existencia del sector, capacidad y precio vigente.
+- Panel admin (`/admin`): ABM de partidos, precios, sectores/capacidad/VIP, pausa de ventas y reportes en USD.
 - Edición de perfil, historial de compras y “Mis entradas”.
 - Observabilidad: métricas Micrometer/Prometheus, logs Loki/Promtail y dashboard Grafana.
 
@@ -114,6 +121,7 @@ GET  /api/sales/orders
 GET  /api/sales/tickets
 GET  /api/sales/tickets/{ticketId}/qr
 GET  /api/sales/tickets/{ticketId}/pdf
+GET  /api/sales/tickets/{ticketId}/validate?sig=...
 POST /api/sales/payments/webhooks/mercadopago
 GET  /api/sales/admin/reports/summary
 POST /api/catalog/admin/matches
@@ -123,7 +131,7 @@ DELETE /api/catalog/admin/matches/{id}
 PUT  /api/catalog/admin/stadiums/{id}/sectors
 ```
 
-Los endpoints `/api/catalog/admin/**` y `/api/sales/admin/**` requieren `ROLE_ADMIN`.
+Los endpoints `/api/catalog/admin/**` y `/api/sales/admin/**` requieren `ROLE_ADMIN`. El endpoint de validación de QR es público y requiere la firma `sig` válida.
 
 ## Demo de compra
 

@@ -1,8 +1,11 @@
 package com.worldcupticket.ms_sales.exception;
 
-public class PaymentUnavailableException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+
+/** MercadoPago no responde o el circuit breaker está abierto: conviene reintentar más tarde. */
+public class PaymentUnavailableException extends ApiException {
 
     public PaymentUnavailableException() {
-        super("El servicio de pago no está disponible en este momento. Intentá nuevamente en unos segundos.");
+        super(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_UNAVAILABLE", "Payment service is temporarily unavailable");
     }
 }

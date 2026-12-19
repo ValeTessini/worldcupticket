@@ -11,13 +11,15 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.http.HttpMethod;
 
 import com.worldcupticket.ms_sales.security.JwtAuthenticationFilter;
+import com.worldcupticket.ms_sales.security.ProblemDetailsSecurityHandler;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter,
+            ProblemDetailsSecurityHandler securityHandler) throws Exception {
         http
         .csrf(csrf -> csrf.disable())
         .authorizeHttpRequests(auth -> auth
@@ -28,6 +30,10 @@ public class SecurityConfig {
             .requestMatchers("/api/sales/admin/**").hasAuthority("ROLE_ADMIN")
             .requestMatchers(HttpMethod.GET, "/api/sales/matches/*/stock").permitAll()
             .anyRequest().authenticated()
+        )
+        .exceptionHandling(ex -> ex
+            .authenticationEntryPoint(securityHandler)
+            .accessDeniedHandler(securityHandler)
         )
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

@@ -3,9 +3,10 @@ spring.application.name=ms-catalog
 server.port = 8082
 
 #Database configuration
-
+spring.mongodb.uri=mongodb://mongo-db:27017/ms_catalog_db
 
 #JWT configuration
+# Use the same secret as ms-users, gateway and ms-sales
 jwt.secret=
 jwt.expiration=86400000
 
@@ -17,3 +18,6 @@ spring.rabbitmq.host=rabbitmq
 spring.rabbitmq.port=5672
 spring.rabbitmq.username=worldcup
 spring.rabbitmq.password=
+
+#Actuator configuration
+management.endpoints.web.exposure.include=health,info,prometheus

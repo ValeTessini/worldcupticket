@@ -31,8 +31,8 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public AuthResponseDTO register(RegisterRequestDTO request) {
         String email = normalizeEmail(request.email());
-        if (userRepository.findByEmail(email).isPresent()) {
-            throw new EmailAlreadyRegisteredException();
+        if (userRepository.existsByEmail(email)) {
+            throw new EmailAlreadyRegisteredException(email);
         }
 
         User user = new User();

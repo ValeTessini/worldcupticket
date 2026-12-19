@@ -1,8 +1,11 @@
 package com.worldcupticket.ms_users.exception;
 
-public class TooManyLoginAttemptsException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+
+public class TooManyLoginAttemptsException extends ApiException {
 
     public TooManyLoginAttemptsException() {
-        super("Demasiados intentos fallidos. Intentá nuevamente en unos minutos.");
+        super(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_LOGIN_ATTEMPTS",
+                "Demasiados intentos fallidos. Intentá nuevamente en unos minutos.");
     }
 }

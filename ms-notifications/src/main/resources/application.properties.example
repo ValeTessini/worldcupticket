@@ -2,20 +2,20 @@
 spring.application.name=ms-notifications
 server.port=8085
 
-#RabbitMQ
-spring.rabbitmq.host=rabbitmq
-spring.rabbitmq.port=5672
-spring.rabbitmq.username=worldcup
-spring.rabbitmq.password=
-spring.rabbitmq.listener.simple.missing-queues-fatal=false
-spring.rabbitmq.listener.simple.retry.enabled=true
-
-#Mail (MailHog local)
+#Mail configuration (MailHog, el servidor de mail falso de docker-compose)
+# Los mails no salen a internet: se ven en http://localhost:8025
 spring.mail.host=mailhog
 spring.mail.port=1025
 spring.mail.protocol=smtp
 spring.mail.properties.mail.smtp.auth=false
 spring.mail.properties.mail.smtp.starttls.enable=false
+
+#RabbitMQ configuration
+# El usuario y la contraseña llegan por variables de entorno (SPRING_RABBITMQ_USERNAME / _PASSWORD) desde docker-compose
+spring.rabbitmq.host=rabbitmq
+spring.rabbitmq.port=5672
+spring.rabbitmq.listener.simple.missing-queues-fatal=false
+spring.rabbitmq.listener.simple.retry.enabled=true
 
 #eureka configuration
 eureka.client.service-url.defaultZone=http://eureka-server:8761/eureka/
@@ -24,5 +24,6 @@ eureka.client.service-url.defaultZone=http://eureka-server:8761/eureka/
 app.public-url=${APP_PUBLIC_URL:http://localhost:8080}
 ticket.qr.secret=${TICKET_QR_SECRET:}
 
+#Actuator configuration
 management.endpoints.web.exposure.include=health,info,prometheus
 management.endpoint.health.show-details=always

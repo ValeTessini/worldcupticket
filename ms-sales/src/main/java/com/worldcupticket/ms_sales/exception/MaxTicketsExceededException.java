@@ -1,8 +1,11 @@
 package com.worldcupticket.ms_sales.exception;
 
-public class MaxTicketsExceededException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+
+/** La orden supera el máximo de entradas permitido por operación. */
+public class MaxTicketsExceededException extends ApiException {
 
     public MaxTicketsExceededException() {
-        super("Solo podés comprar hasta 6 entradas por operación.");
+        super(HttpStatus.CONFLICT, "MAX_TICKETS_EXCEEDED", "Maximum of 6 tickets per order");
     }
 }

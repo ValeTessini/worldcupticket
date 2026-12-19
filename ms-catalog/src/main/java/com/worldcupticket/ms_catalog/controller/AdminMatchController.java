@@ -17,6 +17,7 @@ import com.worldcupticket.ms_catalog.dto.SalesStatusDTO;
 import com.worldcupticket.ms_catalog.messaging.MatchEventPublisher;
 import com.worldcupticket.ms_catalog.service.MatchService;
 
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 
 @RestController
@@ -28,19 +29,19 @@ public class AdminMatchController {
     private final MatchEventPublisher matchEventPublisher;
 
     @PostMapping
-    public ResponseEntity<MatchDTO> createMatch(@RequestBody MatchRequestDTO request) {
+    public ResponseEntity<MatchDTO> createMatch(@Valid @RequestBody MatchRequestDTO request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(matchService.createMatch(request));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<MatchDTO> updateMatch(@PathVariable String id, @RequestBody MatchRequestDTO request) {
+    public ResponseEntity<MatchDTO> updateMatch(@PathVariable String id, @Valid @RequestBody MatchRequestDTO request) {
         MatchDTO updated = matchService.updateMatch(id, request);
         matchEventPublisher.publishMatchChanged(id, "updated");
         return ResponseEntity.ok(updated);
     }
 
     @PatchMapping("/{id}/sales")
-    public ResponseEntity<MatchDTO> setSalesEnabled(@PathVariable String id, @RequestBody SalesStatusDTO request) {
+    public ResponseEntity<MatchDTO> setSalesEnabled(@PathVariable String id, @Valid @RequestBody SalesStatusDTO request) {
         MatchDTO updated = matchService.setSalesEnabled(id, request.enabled());
         matchEventPublisher.publishMatchChanged(id, request.enabled() ? "sales-resumed" : "sales-paused");
         return ResponseEntity.ok(updated);

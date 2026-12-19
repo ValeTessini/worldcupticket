@@ -1,8 +1,10 @@
 package com.worldcupticket.ms_users.exception;
 
-public class EmailAlreadyRegisteredException extends RuntimeException {
+import org.springframework.http.HttpStatus;
 
-    public EmailAlreadyRegisteredException() {
-        super("Ya existe una cuenta registrada con ese email.");
+public class EmailAlreadyRegisteredException extends ApiException {
+
+    public EmailAlreadyRegisteredException(String email) {
+        super(HttpStatus.CONFLICT, "EMAIL_ALREADY_REGISTERED", "Email '" + email + "' is already registered");
     }
 }

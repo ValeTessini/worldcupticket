@@ -1,5 +1,6 @@
 package com.worldcupticket.gateway.security;
 
+import com.worldcupticket.gateway.exception.UnauthorizedException;
 import com.worldcupticket.gateway.service.JWTService;
 
 import org.springframework.stereotype.Component;
@@ -27,13 +28,15 @@ public class JwtValidationFilter implements HandlerFilterFunction<ServerResponse
         }
 
         String token = request.headers().firstHeader(AUTH_HEADER);
+        // Se lanza una excepción en vez de armar la respuesta acá: así el 401 lo
+        // construye GlobalExceptionHandler con el mismo formato que el resto.
         if(token == null || !token.startsWith(BEARER_PREFIX)){
-            return ServerResponse.status(401).build();
+            throw new UnauthorizedException("Authentication is required to access this resource");
         }
 
         String jwtToken = token.substring(7);
         if(!jwtService.validateToken(jwtToken)){
-            return ServerResponse.status(401).build();
+            throw new UnauthorizedException("Invalid or expired token");
         }
 
         return next.handle(request);

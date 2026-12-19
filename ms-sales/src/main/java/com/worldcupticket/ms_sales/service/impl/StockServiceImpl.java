@@ -9,14 +9,16 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 import com.worldcupticket.ms_sales.domain.Stock;
 import com.worldcupticket.ms_sales.dto.MatchCatalogDTO;
 import com.worldcupticket.ms_sales.dto.StadiumSectorCatalogDTO;
 import com.worldcupticket.ms_sales.dto.StockResponseDTO;
+import com.worldcupticket.ms_sales.exception.InsufficientStockException;
+import com.worldcupticket.ms_sales.exception.ResourceNotFoundException;
 import com.worldcupticket.ms_sales.exception.SectorUnavailableException;
-import com.worldcupticket.ms_sales.exception.StockUnavailableException;
 import com.worldcupticket.ms_sales.repository.StockRepository;
 import com.worldcupticket.ms_sales.service.StockService;
 
@@ -48,14 +50,14 @@ public class StockServiceImpl implements StockService {
     @Transactional
     public void reserveStock(String matchId, String sectorId, Integer quantity) {
         if (quantity == null || quantity <= 0) {
-            throw new StockUnavailableException();
+            throw new InsufficientStockException(sectorId);
         }
         Stock stock = findByMatchIdAndSectorId(matchId, sectorId);
         int total = stock.getTotalCapacity() == null ? 0 : stock.getTotalCapacity();
         int sold = stock.getSoldTickets() == null ? 0 : stock.getSoldTickets();
 
         if (total <= 0 || sold + quantity > total) {
-            throw new StockUnavailableException();
+            throw new InsufficientStockException(sectorId);
         }
 
         stock.setSoldTickets(sold + quantity);
@@ -66,7 +68,7 @@ public class StockServiceImpl implements StockService {
     @Transactional
     public void releaseStock(String matchId, String sectorId, Integer quantity) {
         Stock stock = stockRepository.findByMatchIdAndSectorId(matchId, sectorId)
-            .orElseThrow(SectorUnavailableException::new);
+            .orElseThrow(() -> new ResourceNotFoundException("Stock", matchId + ":" + sectorId));
         int sold = stock.getSoldTickets() == null ? 0 : stock.getSoldTickets();
         int amount = quantity == null ? 0 : Math.max(0, quantity);
         stock.setSoldTickets(Math.max(0, sold - amount));
@@ -88,10 +90,6 @@ public class StockServiceImpl implements StockService {
                 return new StockResponseDTO(stock.getSectorId(), Math.max(0, total - sold));
             })
             .toList();
-    }
-
-    private List<Stock> getOrCreateStockForMatch(String matchId) {
-        return getOrCreateStockForMatch(matchId, getMatchFromCatalog(matchId));
     }
 
     private List<Stock> getOrCreateStockForMatch(String matchId, MatchCatalogDTO match) {
@@ -136,7 +134,11 @@ public class StockServiceImpl implements StockService {
 
     private MatchCatalogDTO getMatchFromCatalog(String matchId) {
         String url = "http://ms-catalog/api/catalog/matches/" + matchId;
-        return restTemplate.getForObject(url, MatchCatalogDTO.class);
+        try {
+            return restTemplate.getForObject(url, MatchCatalogDTO.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new ResourceNotFoundException("Match", matchId);
+        }
     }
 
 }

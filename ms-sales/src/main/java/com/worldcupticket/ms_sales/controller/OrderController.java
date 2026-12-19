@@ -22,6 +22,7 @@ import com.worldcupticket.ms_sales.dto.PaymentResponseDTO;
 import com.worldcupticket.ms_sales.service.OrderService;
 import com.worldcupticket.ms_sales.service.PaymentService;
 
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 
 @RestController
@@ -43,7 +44,7 @@ public class OrderController {
     }
 
     @PostMapping
-    public ResponseEntity<OrderWithPaymentDTO> createOrder(@RequestBody OrderRequestDTO orderRequestDTO,
+    public ResponseEntity<OrderWithPaymentDTO> createOrder(@Valid @RequestBody OrderRequestDTO orderRequestDTO,
             Authentication authentication,
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization)
             throws MPException, MPApiException {

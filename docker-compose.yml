@@ -77,6 +77,9 @@ services:
     build: ./ms-catalog
     env_file: .env
     environment:
+      # Mongo se crea con usuario root (MONGO_INITDB_ROOT_*), así que rechaza conexiones
+      # anónimas. authSource=admin porque ese usuario vive en la base "admin", no en ms_catalog_db.
+      SPRING_MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongo-db:27017/ms_catalog_db?authSource=admin
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER}
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS}
       EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://eureka-server:8761/eureka/

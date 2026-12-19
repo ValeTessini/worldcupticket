@@ -1,20 +1,23 @@
 package com.worldcupticket.ms_users.service.impl;
 
-import com.worldcupticket.ms_users.service.AuthService;
-import com.worldcupticket.ms_users.service.JWTService;
-
-import lombok.AllArgsConstructor;
-
-import com.worldcupticket.ms_users.dto.LoginRequestDTO;
-import com.worldcupticket.ms_users.dto.RegisterRequestDTO;
-import com.worldcupticket.ms_users.domain.User;
-import com.worldcupticket.ms_users.repository.UserRepository;
+import java.util.Locale;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import com.worldcupticket.ms_users.enums.UserType;
+import com.worldcupticket.ms_users.domain.User;
 import com.worldcupticket.ms_users.dto.AuthResponseDTO;
+import com.worldcupticket.ms_users.dto.LoginRequestDTO;
+import com.worldcupticket.ms_users.dto.RegisterRequestDTO;
+import com.worldcupticket.ms_users.enums.UserType;
+import com.worldcupticket.ms_users.exception.EmailAlreadyRegisteredException;
+import com.worldcupticket.ms_users.exception.InvalidCredentialsException;
+import com.worldcupticket.ms_users.repository.UserRepository;
+import com.worldcupticket.ms_users.service.AuthService;
+import com.worldcupticket.ms_users.service.JWTService;
+import com.worldcupticket.ms_users.service.LoginAttemptService;
+
+import lombok.AllArgsConstructor;
 
 @Service
 @AllArgsConstructor
@@ -23,14 +26,19 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
     private final JWTService jwtService;
     private final PasswordEncoder passwordEncoder;
+    private final LoginAttemptService loginAttemptService;
 
     @Override
     public AuthResponseDTO register(RegisterRequestDTO request) {
+        String email = normalizeEmail(request.email());
+        if (userRepository.findByEmail(email).isPresent()) {
+            throw new EmailAlreadyRegisteredException();
+        }
 
         User user = new User();
         user.setName(request.name());
         user.setLastName(request.lastName());
-        user.setEmail(request.email());
+        user.setEmail(email);
         user.setUserType(UserType.ROLE_CLIENT);
         user.setPassword(passwordEncoder.encode(request.password()));
 
@@ -41,19 +49,25 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthResponseDTO login(LoginRequestDTO request) {
+        String email = normalizeEmail(request.email());
+        loginAttemptService.checkAllowed(email);
 
-        User user = userRepository.findByEmail(request.email())
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        if (!isPasswordValid(request.password(), user.getPassword())) {
-            throw new RuntimeException("Invalid password");
+        User user = userRepository.findByEmail(email).orElse(null);
+        if (user == null || !isPasswordValid(request.password(), user.getPassword())) {
+            loginAttemptService.onFailure(email);
+            throw new InvalidCredentialsException();
         }
 
+        loginAttemptService.onSuccess(email);
         return new AuthResponseDTO(jwtService.generateToken(user));
     }
 
+    private String normalizeEmail(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+    }
+
     private boolean isPasswordValid(String rawPassword, String encodedPassword) {
-        return passwordEncoder.matches(rawPassword, encodedPassword);
+        return rawPassword != null && passwordEncoder.matches(rawPassword, encodedPassword);
     }
 
 }

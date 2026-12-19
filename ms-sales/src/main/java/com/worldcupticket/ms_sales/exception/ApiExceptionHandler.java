@@ -22,6 +22,24 @@ public class ApiExceptionHandler {
                 .body(Map.of("message", exception.getMessage()));
     }
 
+    @ExceptionHandler(StockUnavailableException.class)
+    public ResponseEntity<Map<String, String>> handleStockUnavailable(StockUnavailableException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
+    @ExceptionHandler(SectorUnavailableException.class)
+    public ResponseEntity<Map<String, String>> handleSectorUnavailable(SectorUnavailableException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidOrderException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidOrder(InvalidOrderException exception) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
     @ExceptionHandler(PaymentUnavailableException.class)
     public ResponseEntity<Map<String, String>> handlePaymentUnavailable(PaymentUnavailableException exception) {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)

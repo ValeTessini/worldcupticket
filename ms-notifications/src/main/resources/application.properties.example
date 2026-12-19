@@ -1,0 +1,28 @@
+#microservice configuration
+spring.application.name=ms-notifications
+server.port=8085
+
+#RabbitMQ
+spring.rabbitmq.host=rabbitmq
+spring.rabbitmq.port=5672
+spring.rabbitmq.username=worldcup
+spring.rabbitmq.password=
+spring.rabbitmq.listener.simple.missing-queues-fatal=false
+spring.rabbitmq.listener.simple.retry.enabled=true
+
+#Mail (MailHog local)
+spring.mail.host=mailhog
+spring.mail.port=1025
+spring.mail.protocol=smtp
+spring.mail.properties.mail.smtp.auth=false
+spring.mail.properties.mail.smtp.starttls.enable=false
+
+#eureka configuration
+eureka.client.service-url.defaultZone=http://eureka-server:8761/eureka/
+
+#URL publica y firma del QR de validacion
+app.public-url=${APP_PUBLIC_URL:http://localhost:8080}
+ticket.qr.secret=${TICKET_QR_SECRET:}
+
+management.endpoints.web.exposure.include=health,info,prometheus
+management.endpoint.health.show-details=always

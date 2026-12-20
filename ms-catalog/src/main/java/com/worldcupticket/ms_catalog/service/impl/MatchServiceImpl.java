@@ -158,11 +158,7 @@ public class MatchServiceImpl implements MatchService {
             match.getDate(),
             match.getStage(),
             match.getSalesEnabled() == null ? Boolean.TRUE : match.getSalesEnabled(),
-            match.getMatchNumber(),
-            match.getLocalScore(),
-            match.getAwayScore(),
-            match.getLocalPenaltyScore(),
-            match.getAwayPenaltyScore()
+            match.getMatchNumber()
         );
     }
 }

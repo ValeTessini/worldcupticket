@@ -218,9 +218,21 @@ public class OrderServiceImpl implements OrderService {
 
 	@Override
 	@Transactional
+	public void markRefundPending(Long orderId, Long paymentId) {
+		Order order = findOrder(orderId);
+		if (!Boolean.TRUE.equals(order.getRefunded())) {
+			order.setPaymentId(paymentId);
+			order.setRefundPending(Boolean.TRUE);
+			orderRepository.save(order);
+		}
+	}
+
+	@Override
+	@Transactional
 	public void markRefunded(Long orderId, Long paymentId) {
 		Order order = findOrder(orderId);
 		order.setRefunded(Boolean.TRUE);
+		order.setRefundPending(Boolean.FALSE);
 		if (paymentId != null) {
 			order.setPaymentId(paymentId);
 		}

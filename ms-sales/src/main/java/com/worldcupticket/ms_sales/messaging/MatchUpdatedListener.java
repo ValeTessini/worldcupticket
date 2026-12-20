@@ -1,5 +1,6 @@
 package com.worldcupticket.ms_sales.messaging;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -30,8 +31,20 @@ public class MatchUpdatedListener {
             JsonNode event = objectMapper.readTree(payload);
             String matchId = event.path("matchId").asText("");
             String action = event.path("action").asText("updated");
+            String summary = event.path("summary").asText(matchId);
             if (matchId.isBlank()) {
                 return;
+            }
+
+            List<String> changes = new ArrayList<>();
+            JsonNode changesNode = event.path("changes");
+            if (changesNode.isArray()) {
+                changesNode.forEach(change -> {
+                    String text = change.asText("");
+                    if (!text.isBlank()) {
+                        changes.add(text);
+                    }
+                });
             }
 
             List<Order> orders = orderRepository.findAll();
@@ -47,14 +60,41 @@ public class MatchUpdatedListener {
                 if (!affected) {
                     continue;
                 }
-                String subject = "Cambios en un partido de tu compra";
-                String body = "Hola,\n\nEl partido " + matchId + " fue modificado por un administrador ("
-                    + action + ").\nTu orden #" + order.getId()
-                    + " puede verse afectada. Revisá tu historial y tus entradas en WorldCupTicket.";
+
+                String subject = "Cambios en un partido de tu compra: " + summary;
+                String body = buildBody(order, summary, action, changes);
                 orderChangedPublisher.publish(order.getUserEmail(), subject, body);
             }
         } catch (Exception ex) {
             System.err.println("[ms-sales] Error procesando cambio de partido: " + ex.getMessage());
         }
+    }
+
+    private String buildBody(Order order, String summary, String action, List<String> changes) {
+        String actionLabel = switch (action) {
+            case "sales-paused" -> "tuvo sus ventas pausadas";
+            case "sales-resumed" -> "tuvo sus ventas reanudadas";
+            case "deleted" -> "fue eliminado del catálogo";
+            default -> "fue modificado";
+        };
+
+        StringBuilder body = new StringBuilder();
+        body.append("Hola,\n\n");
+        body.append("El partido ").append(summary).append(" ").append(actionLabel)
+                .append(" por un administrador.\n\n");
+
+        if (changes.isEmpty()) {
+            body.append("El administrador realizó cambios en los datos del partido.\n\n");
+        } else {
+            body.append("Qué cambió:\n");
+            for (String change : changes) {
+                body.append("- ").append(change).append('\n');
+            }
+            body.append('\n');
+        }
+
+        body.append("Tu orden #").append(order.getId())
+                .append(" puede verse afectada. Revisá tu historial y tus entradas en WorldCupTicket.");
+        return body.toString();
     }
 }

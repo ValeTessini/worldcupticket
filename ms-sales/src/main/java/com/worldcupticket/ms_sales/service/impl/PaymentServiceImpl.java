@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -30,6 +32,8 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class PaymentServiceImpl implements PaymentService {
+
+	private static final Logger log = LoggerFactory.getLogger(PaymentServiceImpl.class);
 
 	private final OrderService orderService;
 
@@ -138,8 +142,17 @@ public class PaymentServiceImpl implements PaymentService {
 		if ("approved".equals(status)) {
 			OrderCompletionOutcome outcome = orderService.completeOrder(orderId);
 			if (outcome == OrderCompletionOutcome.REJECTED_NEEDS_REFUND) {
-				paymentClient.refund(paymentId);
-				orderService.markRefunded(orderId, paymentId);
+				// Se deja registrado antes de llamar a MP: si el refund falla, la
+				// orden queda CANCELLED con el pago identificado y reembolso pendiente.
+				orderService.markRefundPending(orderId, paymentId);
+				try {
+					paymentClient.refund(paymentId);
+					orderService.markRefunded(orderId, paymentId);
+				} catch (MPException | MPApiException ex) {
+					log.error("No se pudo reembolsar el pago {} de la orden {}: {}", paymentId, orderId,
+							ex.getMessage());
+					throw ex;
+				}
 			}
 		} else if ("rejected".equals(status) || "cancelled".equals(status)) {
 			orderService.cancelOrder(orderId);

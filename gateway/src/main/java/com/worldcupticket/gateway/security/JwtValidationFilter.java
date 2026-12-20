@@ -23,7 +23,18 @@ public class JwtValidationFilter implements HandlerFilterFunction<ServerResponse
     public ServerResponse filter(ServerRequest request,HandlerFunction<ServerResponse> next) throws Exception {
 
         String path = request.path();
-        if (path.startsWith("/api/auth/") || path.startsWith("/api/catalog/")) {
+        if (path.startsWith("/api/auth/")) {
+            // La IP del cliente se resuelve en el borde para que ms-users no confie
+            // en un X-Forwarded-For enviado por el cliente (evita spoofing del limite).
+            String clientIp = request.remoteAddress()
+                    .map(address -> address.getAddress().getHostAddress())
+                    .orElse("unknown");
+            ServerRequest sanitized = ServerRequest.from(request)
+                    .headers(headers -> headers.set("X-Forwarded-For", clientIp))
+                    .build();
+            return next.handle(sanitized);
+        }
+        if (path.startsWith("/api/catalog/")) {
             return next.handle(request);
         }
 

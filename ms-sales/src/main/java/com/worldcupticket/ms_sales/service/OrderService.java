@@ -12,6 +12,7 @@ public interface OrderService {
     public List<OrderResponseDTO> getOrdersByUserId(Long userId);
     public OrderResponseDTO getOrderByOrderId(Long orderId, Long userId);
     public OrderCompletionOutcome completeOrder(Long orderId);
+    public void markRefundPending(Long orderId, Long paymentId);
     public void markRefunded(Long orderId, Long paymentId);
     public void cancelOrder(Long orderId);
 

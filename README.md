@@ -95,6 +95,7 @@ npm run dev
 ## Funcionalidades
 
 - Catálogo de **104 partidos** (72 de fase de grupos + 32 de eliminación directa) y **16 estadios**; el contador del home se actualiza con la cantidad real del catálogo.
+- **Fixture y resultados oficiales del Mundial 2026** cargados desde la fuente FIFA, con marcador final, penales y horario local de sede; se muestran en las tarjetas y en el detalle del partido.
 - Reserva de **40 segundos**, máximo **6 entradas por orden** y liberación automática de stock al expirar.
 - Carrito aislado por sesión de usuario, filtros del home persistidos en la URL, historial de compras ordenado del más reciente al más antiguo y errores legibles ante caídas de servicios.
 - Login con límite de intentos fallidos (`429` tras 5 fallos en 5 minutos).
@@ -102,6 +103,7 @@ npm run dev
 - **Un QR y un PDF por entrada individual**, no por línea de compra. Cada QR es una URL firmada (`/validate/ticket/{ticketId}?sig=...`) que abre una página pública de validación.
 - Mail asíncrono al email registrado con un adjunto QR por entrada y aviso a usuarios afectados cuando el admin modifica, pausa o elimina un partido.
 - Stock sincronizado con la capacidad real de los sectores del estadio; al confirmar un pago se revalidan ventas activas, existencia del sector, capacidad y precio vigente.
+- **Rechazo con reembolso automático**: si el pago se aprueba pero la revalidación falla (cambio de precio, ventas pausadas, sector eliminado o sin capacidad), la orden pasa a `CANCELLED`, se llama al reembolso de MercadoPago y se marca `refunded=true`; los webhooks duplicados no reembolsan dos veces.
 - Panel admin (`/admin`): ABM de partidos, precios, sectores/capacidad/VIP, pausa de ventas y reportes en USD.
 - Edición de perfil, historial de compras y “Mis entradas”.
 - Observabilidad: métricas Micrometer/Prometheus, logs Loki/Promtail y dashboard Grafana.
@@ -138,7 +140,7 @@ Los endpoints `/api/catalog/admin/**` y `/api/sales/admin/**` requieren `ROLE_AD
 1. Registrarse o iniciar sesión como cliente.
 2. Elegir partido y sector, agregar hasta 6 entradas.
 3. Confirmar compra y pagar en MercadoPago sandbox.
-4. El webhook confirma la orden, descuenta stock y publica `order.confirmed`.
+4. El webhook confirma la orden, descuenta stock y publica `order.confirmed`. Si el pago llega aprobado pero el partido fue pausado, cambió el precio o el sector ya no tiene stock, la orden se cancela y el pago se reembolsa automáticamente.
 5. `ms-notifications` envía el mail con los QR adjuntos a MailHog (`http://localhost:8025`).
 6. En “Mis entradas” se descargan QR/PDF individuales.
 7. Como admin, revisar `/admin` y los reportes.
@@ -172,6 +174,8 @@ DNI 12345678
 
 ## Notas
 
-- `ms-catalog` siembra el fixture en el primer arranque. Los cruces de eliminación directa se generan de forma determinística a partir de los clasificados del seed; no representan resultados reales.
+- **Fixture y resultados oficiales**: `ms-catalog/src/main/resources/fixtures/worldcup-2026.json` contiene los 104 partidos con resultados, penales y horarios locales, extraídos el 2026-12-20 de la página de FIFA indicada en `fixture` (API pública `api.fifa.com/api/v3/calendar/matches`, `idCompetition=17`, `idSeason=285023`). Al arrancar, si detecta que el fixture oficial todavía no está cargado, `DataSeeder` sincroniza los partidos existentes conservando sus IDs para no romper órdenes/entradas históricas; una vez migrado no pisa los cambios que haga el admin.
+- **Precios**: se toman de la información de tickets de la Scottish FA para la asignación PMA de Escocia en el Mundial 2026 (`OfficialPriceTable`). Se mapean las cuatro categorías de la fuente a los sectores: Cat 1 = VIP/Palcos, Cat 2 = Especial Bajo/Platea Central, Cat 3 = General Norte/Superior Oeste-Este, Cat 4 = General Sur/Superior Norte-Sur. Los tres partidos de Escocia en grupos y todas las rondas de eliminación usan la fila publicada que corresponde; como la fuente solo detalla los partidos de grupos de Escocia, el resto de los grupos usa la fila base de grupos (`GROUP_BASE`, Haití vs Escocia) de la misma fuente.
+- **Reembolsos**: `ms-sales` usa `PaymentClient.refund(paymentId)` de MercadoPago cuando una orden aprobada no supera la revalidación (precio cambiado, ventas pausadas, sector eliminado o capacidad insuficiente). El estado `refunded`, `paymentId` y `refundedAt` quedan persistidos para idempotencia.
 - Los archivos `.env` y `application.properties` locales no se versionan.
 - El frontend está en el repositorio `worldcupticket-frontend`.

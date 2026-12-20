@@ -19,6 +19,7 @@ import com.mercadopago.resources.preference.Preference;
 import com.worldcupticket.ms_sales.dto.OrderItemResponseDTO;
 import com.worldcupticket.ms_sales.dto.OrderResponseDTO;
 import com.worldcupticket.ms_sales.dto.PaymentResponseDTO;
+import com.worldcupticket.ms_sales.enums.OrderCompletionOutcome;
 import com.worldcupticket.ms_sales.exception.PaymentUnavailableException;
 import com.worldcupticket.ms_sales.service.OrderService;
 import com.worldcupticket.ms_sales.service.PaymentService;
@@ -135,7 +136,11 @@ public class PaymentServiceImpl implements PaymentService {
 		String status = payment.getStatus();
 
 		if ("approved".equals(status)) {
-			orderService.completeOrder(orderId);
+			OrderCompletionOutcome outcome = orderService.completeOrder(orderId);
+			if (outcome == OrderCompletionOutcome.REJECTED_NEEDS_REFUND) {
+				paymentClient.refund(paymentId);
+				orderService.markRefunded(orderId, paymentId);
+			}
 		} else if ("rejected".equals(status) || "cancelled".equals(status)) {
 			orderService.cancelOrder(orderId);
 		}

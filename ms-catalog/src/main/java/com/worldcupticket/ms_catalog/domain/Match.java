@@ -29,6 +29,11 @@ public class Match {
     private LocalDateTime date;
     private MatchStage stage;
     private Boolean salesEnabled = Boolean.TRUE;
+    private Integer matchNumber;
+    private Integer localScore;
+    private Integer awayScore;
+    private Integer localPenaltyScore;
+    private Integer awayPenaltyScore;
 
     public Match(String id, String stadiumId, List<MatchSector> sectorsPrice, String localTeamId, String awayTeamId,
             LocalDateTime date, MatchStage stage) {

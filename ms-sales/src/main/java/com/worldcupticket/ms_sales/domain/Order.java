@@ -39,6 +39,8 @@ public class Order {
     private BigDecimal price;
     private LocalDateTime expiresAt;
     private Long paymentId;
+    private Boolean refunded = Boolean.FALSE;
+    private LocalDateTime refundedAt;
 
     public Order(Long userId, String userEmail, List<OrderItem> items, Status status, BigDecimal price) {
         this.userId = userId;

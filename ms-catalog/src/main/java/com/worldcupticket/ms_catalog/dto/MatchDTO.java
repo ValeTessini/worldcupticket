@@ -14,9 +14,5 @@ public record MatchDTO(
     LocalDateTime date,
     MatchStage stage,
     Boolean salesEnabled,
-    Integer matchNumber,
-    Integer localScore,
-    Integer awayScore,
-    Integer localPenaltyScore,
-    Integer awayPenaltyScore
+    Integer matchNumber
 ) {}

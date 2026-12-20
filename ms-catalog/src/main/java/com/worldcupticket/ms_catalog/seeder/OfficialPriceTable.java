@@ -17,10 +17,19 @@ import com.worldcupticket.ms_catalog.enums.SectorType;
  *
  * Fuente: https://www.scottishfa.co.uk/en/supporters-tickets/ticket-information/2026-world-cup-ticket-information
  *
- * La fuente solo publica el detalle por partido para los tres partidos de
- * Escocia en fase de grupos y los precios por ronda para eliminacion directa.
+ * La fuente publica las cuatro categorias para los tres partidos de Escocia
+ * en fase de grupos y precios por ronda para eliminacion directa. Ningun
+ * estadio tiene precio oficial sector por sector, asi que cada sector se
+ * aproxima segun los sectores similares de la misma categoria:
+ *   Cat 1 -> Palcos / Palco VIP (premium)
+ *   Cat 2 -> Especial Bajo / Platea Central (preferencial)
+ *   Cat 3 -> General Norte / Superior lateral Oeste-Este (general estandar)
+ *   Cat 4 -> General Sur / Superior cabecera Norte-Sur (entry economico)
+ * Cualquier sector GENERAL no contemplado usa Cat 3 como aproximacion.
+ *
  * El resto de los partidos de grupos usa GROUP_BASE (la fila base de grupos
- * de la misma fuente: Haiti v Scotland).
+ * de la misma fuente: Haiti v Scotland) porque la fuente no detalla esos
+ * partidos.
  */
 public final class OfficialPriceTable {
 
@@ -45,23 +54,23 @@ public final class OfficialPriceTable {
     public static List<MatchSector> pricesFor(Stadium stadium, String tableName) {
         BigDecimal[] prices = TABLES.getOrDefault(tableName, TABLES.get("GROUP_BASE"));
         return stadium.getSectors().stream()
-                .map(sector -> new MatchSector(sector.getId(), prices[tierIndex(sector)]))
+                .map(sector -> new MatchSector(sector.getId(), prices[tierIndexForSimilarSector(sector)]))
                 .toList();
     }
 
-    private static int tierIndex(StadiumSector sector) {
+    private static int tierIndexForSimilarSector(StadiumSector sector) {
         if (sector.getType() == SectorType.VIP) {
-            return 0; // Cat 1 - Supporters Premier Tier
+            return 0; // Cat 1 - Supporters Premier Tier (Palcos / Palco VIP)
         }
         String id = sector.getId();
         if (id.startsWith("especial-bajo") || "platea-central".equals(id)) {
-            return 1; // Cat 2 - Supporters Standard Tier
+            return 1; // Cat 2 - Supporters Standard Tier (preferencial)
         }
         if ("general-norte".equals(id)) {
-            return 2; // Cat 3 - Supporters Value Tier
+            return 2; // Cat 3 - Supporters Value Tier (general lateral/estandar)
         }
         if ("general-sur".equals(id)) {
-            return 3; // Cat 4 - Supporters Entry Tier
+            return 3; // Cat 4 - Supporters Entry Tier (general economico)
         }
         // Estadio Azteca: laterales oeste/este a Cat 3 y cabeceras norte/sur a Cat 4.
         if ("superior-oeste".equals(id) || "superior-este".equals(id)) {
@@ -70,6 +79,7 @@ public final class OfficialPriceTable {
         if ("superior-norte".equals(id) || "superior-sur".equals(id)) {
             return 3;
         }
+        // Aproximacion por similitud para cualquier otro sector GENERAL.
         return 2;
     }
 

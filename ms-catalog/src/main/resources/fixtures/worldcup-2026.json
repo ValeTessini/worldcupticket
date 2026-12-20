@@ -3,7 +3,7 @@
     "fixture": "https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/scores-fixtures?country=AR&wtw-filter=ALL",
     "prices": "https://www.scottishfa.co.uk/en/supporters-tickets/ticket-information/2026-world-cup-ticket-information",
     "retrieved": "2026-12-20",
-    "notes": "Resultados y horarios locales oficiales del Mundial 2026 (FIFA). Precios de referencia: asignacion PMA de Escocia (Scottish FA) usada como tabla por fase/categoria; los partidos de grupos que no son de Escocia usan la fila base de grupos de la misma fuente."
+    "notes": "Fixture y horarios locales oficiales del Mundial 2026 (FIFA), sin resultados. Precios de referencia: asignacion PMA de Escocia (Scottish FA) usada como tabla por fase/categoria. Los sectores sin precio oficial propio se aproximan por similitud con los sectores de la misma categoria; los partidos de grupos que no son de Escocia usan la fila base de grupos de la misma fuente."
   },
   "matches": [
     {
@@ -13,10 +13,6 @@
       "stadium": "azteca",
       "home": "Mexico",
       "away": "Sudafrica",
-      "localScore": 2,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -26,10 +22,6 @@
       "stadium": "akron",
       "home": "Corea del Sur",
       "away": "Chequia",
-      "localScore": 2,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -39,10 +31,6 @@
       "stadium": "bmo",
       "home": "Canada",
       "away": "Bosnia y Herzegovina",
-      "localScore": 1,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -52,10 +40,6 @@
       "stadium": "sofi",
       "home": "Estados Unidos",
       "away": "Paraguay",
-      "localScore": 4,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -65,10 +49,6 @@
       "stadium": "gillette",
       "home": "Haiti",
       "away": "Escocia",
-      "localScore": 0,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_SCOTLAND_1"
     },
     {
@@ -78,10 +58,6 @@
       "stadium": "bcplace",
       "home": "Australia",
       "away": "Turquia",
-      "localScore": 2,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -91,10 +67,6 @@
       "stadium": "metlife",
       "home": "Brasil",
       "away": "Marruecos",
-      "localScore": 1,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -104,10 +76,6 @@
       "stadium": "levis",
       "home": "Qatar",
       "away": "Suiza",
-      "localScore": 1,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -117,10 +85,6 @@
       "stadium": "lincoln",
       "home": "Costa de Marfil",
       "away": "Ecuador",
-      "localScore": 1,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -130,10 +94,6 @@
       "stadium": "nrg",
       "home": "Alemania",
       "away": "Curazao",
-      "localScore": 7,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -143,10 +103,6 @@
       "stadium": "att",
       "home": "Paises Bajos",
       "away": "Japon",
-      "localScore": 2,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -156,10 +112,6 @@
       "stadium": "bbva",
       "home": "Suecia",
       "away": "Tunez",
-      "localScore": 5,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -169,10 +121,6 @@
       "stadium": "hardrock",
       "home": "Arabia Saudita",
       "away": "Uruguay",
-      "localScore": 1,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -182,10 +130,6 @@
       "stadium": "mercedes",
       "home": "España",
       "away": "Cabo Verde",
-      "localScore": 0,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -195,10 +139,6 @@
       "stadium": "sofi",
       "home": "Iran",
       "away": "Nueva Zelanda",
-      "localScore": 2,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -208,10 +148,6 @@
       "stadium": "lumen",
       "home": "Belgica",
       "away": "Egipto",
-      "localScore": 1,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -221,10 +157,6 @@
       "stadium": "metlife",
       "home": "Francia",
       "away": "Senegal",
-      "localScore": 3,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -234,10 +166,6 @@
       "stadium": "gillette",
       "home": "Irak",
       "away": "Noruega",
-      "localScore": 1,
-      "awayScore": 4,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -247,10 +175,6 @@
       "stadium": "arrowhead",
       "home": "Argentina",
       "away": "Argelia",
-      "localScore": 3,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -260,10 +184,6 @@
       "stadium": "levis",
       "home": "Austria",
       "away": "Jordania",
-      "localScore": 3,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -273,10 +193,6 @@
       "stadium": "bmo",
       "home": "Ghana",
       "away": "Panama",
-      "localScore": 1,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -286,10 +202,6 @@
       "stadium": "att",
       "home": "Inglaterra",
       "away": "Croacia",
-      "localScore": 4,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -299,10 +211,6 @@
       "stadium": "nrg",
       "home": "Portugal",
       "away": "Republica Democratica del Congo",
-      "localScore": 1,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -312,10 +220,6 @@
       "stadium": "azteca",
       "home": "Uzbekistan",
       "away": "Colombia",
-      "localScore": 1,
-      "awayScore": 3,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -325,10 +229,6 @@
       "stadium": "mercedes",
       "home": "Chequia",
       "away": "Sudafrica",
-      "localScore": 1,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -338,10 +238,6 @@
       "stadium": "sofi",
       "home": "Suiza",
       "away": "Bosnia y Herzegovina",
-      "localScore": 4,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -351,10 +247,6 @@
       "stadium": "bcplace",
       "home": "Canada",
       "away": "Qatar",
-      "localScore": 6,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -364,10 +256,6 @@
       "stadium": "akron",
       "home": "Mexico",
       "away": "Corea del Sur",
-      "localScore": 1,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -377,10 +265,6 @@
       "stadium": "lincoln",
       "home": "Brasil",
       "away": "Haiti",
-      "localScore": 3,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -390,10 +274,6 @@
       "stadium": "gillette",
       "home": "Escocia",
       "away": "Marruecos",
-      "localScore": 0,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_SCOTLAND_2"
     },
     {
@@ -403,10 +283,6 @@
       "stadium": "levis",
       "home": "Turquia",
       "away": "Paraguay",
-      "localScore": 0,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -416,10 +292,6 @@
       "stadium": "lumen",
       "home": "Estados Unidos",
       "away": "Australia",
-      "localScore": 2,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -429,10 +301,6 @@
       "stadium": "bmo",
       "home": "Alemania",
       "away": "Costa de Marfil",
-      "localScore": 2,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -442,10 +310,6 @@
       "stadium": "arrowhead",
       "home": "Ecuador",
       "away": "Curazao",
-      "localScore": 0,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -455,10 +319,6 @@
       "stadium": "nrg",
       "home": "Paises Bajos",
       "away": "Suecia",
-      "localScore": 5,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -468,10 +328,6 @@
       "stadium": "bbva",
       "home": "Tunez",
       "away": "Japon",
-      "localScore": 0,
-      "awayScore": 4,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -481,10 +337,6 @@
       "stadium": "hardrock",
       "home": "Uruguay",
       "away": "Cabo Verde",
-      "localScore": 2,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -494,10 +346,6 @@
       "stadium": "mercedes",
       "home": "España",
       "away": "Arabia Saudita",
-      "localScore": 4,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -507,10 +355,6 @@
       "stadium": "sofi",
       "home": "Belgica",
       "away": "Iran",
-      "localScore": 0,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -520,10 +364,6 @@
       "stadium": "bcplace",
       "home": "Nueva Zelanda",
       "away": "Egipto",
-      "localScore": 1,
-      "awayScore": 3,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -533,10 +373,6 @@
       "stadium": "metlife",
       "home": "Noruega",
       "away": "Senegal",
-      "localScore": 3,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -546,10 +382,6 @@
       "stadium": "lincoln",
       "home": "Francia",
       "away": "Irak",
-      "localScore": 3,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -559,10 +391,6 @@
       "stadium": "att",
       "home": "Argentina",
       "away": "Austria",
-      "localScore": 2,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -572,10 +400,6 @@
       "stadium": "levis",
       "home": "Jordania",
       "away": "Argelia",
-      "localScore": 1,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -585,10 +409,6 @@
       "stadium": "gillette",
       "home": "Inglaterra",
       "away": "Ghana",
-      "localScore": 0,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -598,10 +418,6 @@
       "stadium": "bmo",
       "home": "Panama",
       "away": "Croacia",
-      "localScore": 0,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -611,10 +427,6 @@
       "stadium": "nrg",
       "home": "Portugal",
       "away": "Uzbekistan",
-      "localScore": 5,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -624,10 +436,6 @@
       "stadium": "akron",
       "home": "Colombia",
       "away": "Republica Democratica del Congo",
-      "localScore": 1,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -637,10 +445,6 @@
       "stadium": "hardrock",
       "home": "Escocia",
       "away": "Brasil",
-      "localScore": 0,
-      "awayScore": 3,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_SCOTLAND_3"
     },
     {
@@ -650,10 +454,6 @@
       "stadium": "mercedes",
       "home": "Marruecos",
       "away": "Haiti",
-      "localScore": 4,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -663,10 +463,6 @@
       "stadium": "bcplace",
       "home": "Suiza",
       "away": "Canada",
-      "localScore": 2,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -676,10 +472,6 @@
       "stadium": "lumen",
       "home": "Bosnia y Herzegovina",
       "away": "Qatar",
-      "localScore": 3,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -689,10 +481,6 @@
       "stadium": "azteca",
       "home": "Chequia",
       "away": "Mexico",
-      "localScore": 0,
-      "awayScore": 3,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -702,10 +490,6 @@
       "stadium": "bbva",
       "home": "Sudafrica",
       "away": "Corea del Sur",
-      "localScore": 1,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -715,10 +499,6 @@
       "stadium": "lincoln",
       "home": "Curazao",
       "away": "Costa de Marfil",
-      "localScore": 0,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -728,10 +508,6 @@
       "stadium": "metlife",
       "home": "Ecuador",
       "away": "Alemania",
-      "localScore": 2,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -741,10 +517,6 @@
       "stadium": "att",
       "home": "Japon",
       "away": "Suecia",
-      "localScore": 1,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -754,10 +526,6 @@
       "stadium": "arrowhead",
       "home": "Tunez",
       "away": "Paises Bajos",
-      "localScore": 1,
-      "awayScore": 3,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -767,10 +535,6 @@
       "stadium": "sofi",
       "home": "Turquia",
       "away": "Estados Unidos",
-      "localScore": 3,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -780,10 +544,6 @@
       "stadium": "levis",
       "home": "Paraguay",
       "away": "Australia",
-      "localScore": 0,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -793,10 +553,6 @@
       "stadium": "gillette",
       "home": "Noruega",
       "away": "Francia",
-      "localScore": 1,
-      "awayScore": 4,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -806,10 +562,6 @@
       "stadium": "bmo",
       "home": "Senegal",
       "away": "Irak",
-      "localScore": 5,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -819,10 +571,6 @@
       "stadium": "lumen",
       "home": "Egipto",
       "away": "Iran",
-      "localScore": 1,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -832,10 +580,6 @@
       "stadium": "bcplace",
       "home": "Nueva Zelanda",
       "away": "Belgica",
-      "localScore": 1,
-      "awayScore": 5,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -845,10 +589,6 @@
       "stadium": "nrg",
       "home": "Cabo Verde",
       "away": "Arabia Saudita",
-      "localScore": 0,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -858,10 +598,6 @@
       "stadium": "akron",
       "home": "Uruguay",
       "away": "España",
-      "localScore": 0,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -871,10 +607,6 @@
       "stadium": "metlife",
       "home": "Panama",
       "away": "Inglaterra",
-      "localScore": 0,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -884,10 +616,6 @@
       "stadium": "lincoln",
       "home": "Croacia",
       "away": "Ghana",
-      "localScore": 2,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -897,10 +625,6 @@
       "stadium": "arrowhead",
       "home": "Argelia",
       "away": "Austria",
-      "localScore": 3,
-      "awayScore": 3,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -910,10 +634,6 @@
       "stadium": "att",
       "home": "Jordania",
       "away": "Argentina",
-      "localScore": 1,
-      "awayScore": 3,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -923,10 +643,6 @@
       "stadium": "hardrock",
       "home": "Colombia",
       "away": "Portugal",
-      "localScore": 0,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -936,10 +652,6 @@
       "stadium": "mercedes",
       "home": "Republica Democratica del Congo",
       "away": "Uzbekistan",
-      "localScore": 3,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "GROUP_BASE"
     },
     {
@@ -949,10 +661,6 @@
       "stadium": "sofi",
       "home": "Sudafrica",
       "away": "Canada",
-      "localScore": 0,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_32"
     },
     {
@@ -962,10 +670,6 @@
       "stadium": "gillette",
       "home": "Alemania",
       "away": "Paraguay",
-      "localScore": 1,
-      "awayScore": 1,
-      "localPenaltyScore": 3,
-      "awayPenaltyScore": 4,
       "priceTable": "ROUND_OF_32"
     },
     {
@@ -975,10 +679,6 @@
       "stadium": "bbva",
       "home": "Paises Bajos",
       "away": "Marruecos",
-      "localScore": 1,
-      "awayScore": 1,
-      "localPenaltyScore": 2,
-      "awayPenaltyScore": 3,
       "priceTable": "ROUND_OF_32"
     },
     {
@@ -988,10 +688,6 @@
       "stadium": "nrg",
       "home": "Brasil",
       "away": "Japon",
-      "localScore": 2,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_32"
     },
     {
@@ -1001,10 +697,6 @@
       "stadium": "metlife",
       "home": "Francia",
       "away": "Suecia",
-      "localScore": 3,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_32"
     },
     {
@@ -1014,10 +706,6 @@
       "stadium": "att",
       "home": "Costa de Marfil",
       "away": "Noruega",
-      "localScore": 1,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_32"
     },
     {
@@ -1027,10 +715,6 @@
       "stadium": "azteca",
       "home": "Mexico",
       "away": "Ecuador",
-      "localScore": 2,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_32"
     },
     {
@@ -1040,10 +724,6 @@
       "stadium": "mercedes",
       "home": "Inglaterra",
       "away": "Republica Democratica del Congo",
-      "localScore": 2,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_32"
     },
     {
@@ -1053,10 +733,6 @@
       "stadium": "levis",
       "home": "Estados Unidos",
       "away": "Bosnia y Herzegovina",
-      "localScore": 2,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_32"
     },
     {
@@ -1066,10 +742,6 @@
       "stadium": "lumen",
       "home": "Belgica",
       "away": "Senegal",
-      "localScore": 3,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_32"
     },
     {
@@ -1079,10 +751,6 @@
       "stadium": "bmo",
       "home": "Portugal",
       "away": "Croacia",
-      "localScore": 2,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_32"
     },
     {
@@ -1092,10 +760,6 @@
       "stadium": "sofi",
       "home": "España",
       "away": "Austria",
-      "localScore": 3,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_32"
     },
     {
@@ -1105,10 +769,6 @@
       "stadium": "bcplace",
       "home": "Suiza",
       "away": "Argelia",
-      "localScore": 2,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_32"
     },
     {
@@ -1118,10 +778,6 @@
       "stadium": "hardrock",
       "home": "Argentina",
       "away": "Cabo Verde",
-      "localScore": 3,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_32"
     },
     {
@@ -1131,10 +787,6 @@
       "stadium": "arrowhead",
       "home": "Colombia",
       "away": "Ghana",
-      "localScore": 1,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_32"
     },
     {
@@ -1144,10 +796,6 @@
       "stadium": "att",
       "home": "Australia",
       "away": "Egipto",
-      "localScore": 1,
-      "awayScore": 1,
-      "localPenaltyScore": 2,
-      "awayPenaltyScore": 4,
       "priceTable": "ROUND_OF_32"
     },
     {
@@ -1157,10 +805,6 @@
       "stadium": "lincoln",
       "home": "Paraguay",
       "away": "Francia",
-      "localScore": 0,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_16"
     },
     {
@@ -1170,10 +814,6 @@
       "stadium": "nrg",
       "home": "Canada",
       "away": "Marruecos",
-      "localScore": 0,
-      "awayScore": 3,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_16"
     },
     {
@@ -1183,10 +823,6 @@
       "stadium": "metlife",
       "home": "Brasil",
       "away": "Noruega",
-      "localScore": 1,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_16"
     },
     {
@@ -1196,10 +832,6 @@
       "stadium": "azteca",
       "home": "Mexico",
       "away": "Inglaterra",
-      "localScore": 2,
-      "awayScore": 3,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_16"
     },
     {
@@ -1209,10 +841,6 @@
       "stadium": "att",
       "home": "Portugal",
       "away": "España",
-      "localScore": 0,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_16"
     },
     {
@@ -1222,10 +850,6 @@
       "stadium": "lumen",
       "home": "Estados Unidos",
       "away": "Belgica",
-      "localScore": 1,
-      "awayScore": 4,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_16"
     },
     {
@@ -1235,10 +859,6 @@
       "stadium": "mercedes",
       "home": "Argentina",
       "away": "Egipto",
-      "localScore": 3,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "ROUND_OF_16"
     },
     {
@@ -1248,10 +868,6 @@
       "stadium": "bcplace",
       "home": "Suiza",
       "away": "Colombia",
-      "localScore": 0,
-      "awayScore": 0,
-      "localPenaltyScore": 4,
-      "awayPenaltyScore": 3,
       "priceTable": "ROUND_OF_16"
     },
     {
@@ -1261,10 +877,6 @@
       "stadium": "gillette",
       "home": "Francia",
       "away": "Marruecos",
-      "localScore": 2,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "QUARTER_FINALS"
     },
     {
@@ -1274,10 +886,6 @@
       "stadium": "sofi",
       "home": "España",
       "away": "Belgica",
-      "localScore": 2,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "QUARTER_FINALS"
     },
     {
@@ -1287,10 +895,6 @@
       "stadium": "hardrock",
       "home": "Noruega",
       "away": "Inglaterra",
-      "localScore": 1,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "QUARTER_FINALS"
     },
     {
@@ -1300,10 +904,6 @@
       "stadium": "arrowhead",
       "home": "Argentina",
       "away": "Suiza",
-      "localScore": 3,
-      "awayScore": 1,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "QUARTER_FINALS"
     },
     {
@@ -1313,10 +913,6 @@
       "stadium": "att",
       "home": "Francia",
       "away": "España",
-      "localScore": 0,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "SEMI_FINALS"
     },
     {
@@ -1326,10 +922,6 @@
       "stadium": "mercedes",
       "home": "Inglaterra",
       "away": "Argentina",
-      "localScore": 1,
-      "awayScore": 2,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "SEMI_FINALS"
     },
     {
@@ -1339,10 +931,6 @@
       "stadium": "hardrock",
       "home": "Francia",
       "away": "Inglaterra",
-      "localScore": 4,
-      "awayScore": 6,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "THIRD_PLACE"
     },
     {
@@ -1352,10 +940,6 @@
       "stadium": "metlife",
       "home": "España",
       "away": "Argentina",
-      "localScore": 1,
-      "awayScore": 0,
-      "localPenaltyScore": null,
-      "awayPenaltyScore": null,
       "priceTable": "FINAL"
     }
   ]

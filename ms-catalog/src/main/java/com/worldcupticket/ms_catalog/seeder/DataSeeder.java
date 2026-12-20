@@ -28,13 +28,14 @@ import com.worldcupticket.ms_catalog.repository.TeamRepository;
 import lombok.AllArgsConstructor;
 
 /**
- * Equipos, estadios y fixture/resultados oficiales del Mundial 2026.
+ * Equipos, estadios y fixture/horarios oficiales del Mundial 2026 (sin resultados).
  *
- * Resultados y horarios: FIFA (https://www.fifa.com/en/tournaments/mens/worldcup/
+ * Fixture y horarios: FIFA (https://www.fifa.com/en/tournaments/mens/worldcup/
  * canadamexicousa2026/scores-fixtures?country=AR&wtw-filter=ALL), obtenidos
  * mediante la API publica api.fifa.com/api/v3/calendar/matches (idCompetition=17,
  * idSeason=285023) el 2026-12-20.
- * Precios: Scottish FA (ver {@link OfficialPriceTable}).
+ * Precios: Scottish FA (ver {@link OfficialPriceTable}), aproximando por
+ * similitud los sectores del estadio que no tienen precio oficial propio.
  *
  * El fixture vive en resources/fixtures/worldcup-2026.json. Al arrancar se
  * sincroniza contra la base existente conservando los IDs actuales de los
@@ -306,7 +307,7 @@ public class DataSeeder implements CommandLineRunner {
         return sector;
     }
 
-    // ---------- FIXTURE Y RESULTADOS OFICIALES (104) ----------
+    // ---------- FIXTURE Y HORARIOS OFICIALES (104, SIN RESULTADOS) ----------
 
     private void syncOfficialMatches(Map<String, Team> teams, Map<String, Stadium> stadiums) throws Exception {
         ObjectMapper objectMapper = new ObjectMapper();
@@ -355,10 +356,7 @@ public class DataSeeder implements CommandLineRunner {
             match.setAwayTeamId(awayTeam.getId());
             match.setDate(LocalDateTime.parse(fixture.path("date").asText()));
             match.setStage(MatchStage.valueOf(fixture.path("stage").asText()));
-            match.setLocalScore(nullableInt(fixture, "localScore"));
-            match.setAwayScore(nullableInt(fixture, "awayScore"));
-            match.setLocalPenaltyScore(nullableInt(fixture, "localPenaltyScore"));
-            match.setAwayPenaltyScore(nullableInt(fixture, "awayPenaltyScore"));
+            match.setMatchNumber(matchNumber);
             if (match.getSalesEnabled() == null) {
                 match.setSalesEnabled(Boolean.TRUE);
             }
@@ -370,11 +368,6 @@ public class DataSeeder implements CommandLineRunner {
         if (!toSave.isEmpty()) {
             matchRepository.saveAll(toSave);
         }
-    }
-
-    private Integer nullableInt(JsonNode node, String field) {
-        JsonNode value = node.get(field);
-        return value == null || value.isNull() ? null : value.asInt();
     }
 
     private String knockoutId(int matchNumber) {

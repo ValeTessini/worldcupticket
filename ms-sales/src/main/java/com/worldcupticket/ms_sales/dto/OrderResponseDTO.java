@@ -13,6 +13,7 @@ public record OrderResponseDTO(
     List<OrderItemResponseDTO> items,
     Status status,
     BigDecimal totalAmount,
+    Boolean refunded,
     LocalDateTime expiresAt
 ) {
 
@@ -25,6 +26,7 @@ public record OrderResponseDTO(
                 .toList(),
             order.getStatus(),
             order.getPrice(),
+            Boolean.TRUE.equals(order.getRefunded()),
             order.getExpiresAt()
         );
     }

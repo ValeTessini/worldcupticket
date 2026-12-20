@@ -22,6 +22,7 @@ import com.worldcupticket.ms_sales.dto.MatchCatalogDTO;
 import com.worldcupticket.ms_sales.dto.OrderItemRequestDTO;
 import com.worldcupticket.ms_sales.dto.OrderRequestDTO;
 import com.worldcupticket.ms_sales.dto.OrderResponseDTO;
+import com.worldcupticket.ms_sales.enums.OrderCompletionOutcome;
 import com.worldcupticket.ms_sales.enums.Status;
 import com.worldcupticket.ms_sales.exception.EmptyCartException;
 import com.worldcupticket.ms_sales.exception.InvalidOrderStateException;
@@ -129,11 +130,14 @@ public class OrderServiceImpl implements OrderService {
 
 	@Override
 	@Transactional
-	public boolean completeOrder(Long orderId) {
+	public OrderCompletionOutcome completeOrder(Long orderId) {
 
 	    Order order = findOrder(orderId);
 	    if (order.getStatus() == Status.COMPLETED) {
-	        return false;
+	        return OrderCompletionOutcome.ALREADY_COMPLETED;
+	    }
+	    if (order.getStatus() == Status.CANCELLED && Boolean.TRUE.equals(order.getRefunded())) {
+	        return OrderCompletionOutcome.REJECTED_ALREADY_REFUNDED;
 	    }
 	    boolean isPending = order.getStatus() == Status.PENDING;
 	    if (!isPending && order.getStatus() != Status.CANCELLED) {
@@ -185,7 +189,9 @@ public class OrderServiceImpl implements OrderService {
 			}
 			order.setStatus(Status.CANCELLED);
 			orderRepository.save(order);
-			return false;
+			return Boolean.TRUE.equals(order.getRefunded())
+					? OrderCompletionOutcome.REJECTED_ALREADY_REFUNDED
+					: OrderCompletionOutcome.REJECTED_NEEDS_REFUND;
 		}
 
 		if (!isPending) {
@@ -207,7 +213,19 @@ public class OrderServiceImpl implements OrderService {
 			orderEventPublisher.publishOrderConfirmed(order.getId(), email, "Cliente", ticketUrl, ticketIds);
 		}
 
-		return true;
+		return OrderCompletionOutcome.COMPLETED;
+	}
+
+	@Override
+	@Transactional
+	public void markRefunded(Long orderId, Long paymentId) {
+		Order order = findOrder(orderId);
+		order.setRefunded(Boolean.TRUE);
+		if (paymentId != null) {
+			order.setPaymentId(paymentId);
+		}
+		order.setRefundedAt(LocalDateTime.now());
+		orderRepository.save(order);
 	}
 
 	@Override

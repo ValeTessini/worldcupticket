@@ -1,6 +1,6 @@
 package com.worldcupticket.ms_catalog.seeder;
 
-import java.math.BigDecimal;
+import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,10 +9,12 @@ import java.util.Map;
 
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.worldcupticket.ms_catalog.domain.Match;
-import com.worldcupticket.ms_catalog.domain.MatchSector;
 import com.worldcupticket.ms_catalog.domain.Stadium;
 import com.worldcupticket.ms_catalog.domain.StadiumSector;
 import com.worldcupticket.ms_catalog.domain.Team;
@@ -26,33 +28,31 @@ import com.worldcupticket.ms_catalog.repository.TeamRepository;
 import lombok.AllArgsConstructor;
 
 /**
- * Carga la fase de grupos del Mundial 2026 (USA / Mexico / Canada).
- * Datos reales: sorteo del 5 de diciembre de 2025 y fixture oficial.
- * Los horarios estan expresados en hora del este (EDT).
+ * Equipos, estadios y fixture/resultados oficiales del Mundial 2026.
  *
- * El campo "flag" de Team guarda el codigo ISO 3166-1 alpha-2 en minuscula
- * (ar, br, mx...). El front arma la URL de la imagen a partir de ese codigo.
- * Escocia e Inglaterra no son paises ISO: usan los codigos de subdivision
- * del Reino Unido (gb-sct, gb-eng).
+ * Resultados y horarios: FIFA (https://www.fifa.com/en/tournaments/mens/worldcup/
+ * canadamexicousa2026/scores-fixtures?country=AR&wtw-filter=ALL), obtenidos
+ * mediante la API publica api.fifa.com/api/v3/calendar/matches (idCompetition=17,
+ * idSeason=285023) el 2026-12-20.
+ * Precios: Scottish FA (ver {@link OfficialPriceTable}).
+ *
+ * El fixture vive en resources/fixtures/worldcup-2026.json. Al arrancar se
+ * sincroniza contra la base existente conservando los IDs actuales de los
+ * partidos para no romper ordenes/entradas historicas: los de grupos se buscan
+ * por par de equipos y los de eliminacion directa usan IDs estables ko-*.
  */
 @Component
 @Order(1)
 @AllArgsConstructor
 public class DataSeeder implements CommandLineRunner {
 
-    private final TeamRepository teamRepository;
-    private final StadiumRepository stadiumRepository;
-    private final MatchRepository matchRepository;
+    private static final String FIXTURE_RESOURCE = "fixtures/worldcup-2026.json";
 
-    // Layout generico: lo usan los estadios que todavia no tienen un SVG
-    // propio en el front (mapa simple de 4 sectores).
     private static final String GENERAL_NORTE = "general-norte";
     private static final String GENERAL_SUR = "general-sur";
     private static final String PLATEA_CENTRAL = "platea-central";
     private static final String PALCO_VIP = "palco-vip";
 
-    // Layout del Estadio Azteca: coincide con los ids del SVG real que arma
-    // el front para ese estadio puntual (4 lados x 3 niveles).
     private static final String ESPECIAL_BAJO_NORTE = "especial-bajo-norte";
     private static final String PALCOS_NORTE = "palcos-norte";
     private static final String SUPERIOR_NORTE = "superior-norte";
@@ -66,19 +66,63 @@ public class DataSeeder implements CommandLineRunner {
     private static final String PALCOS_ESTE = "palcos-este";
     private static final String SUPERIOR_ESTE = "superior-este";
 
+    private static final Map<String, String> STADIUM_KEYS_BY_NAME = Map.ofEntries(
+            Map.entry("Estadio Azteca", "azteca"),
+            Map.entry("MetLife Stadium", "metlife"),
+            Map.entry("AT&T Stadium", "att"),
+            Map.entry("SoFi Stadium", "sofi"),
+            Map.entry("Arrowhead Stadium", "arrowhead"),
+            Map.entry("Levi's Stadium", "levis"),
+            Map.entry("NRG Stadium", "nrg"),
+            Map.entry("Lincoln Financial Field", "lincoln"),
+            Map.entry("Mercedes-Benz Stadium", "mercedes"),
+            Map.entry("Lumen Field", "lumen"),
+            Map.entry("Hard Rock Stadium", "hardrock"),
+            Map.entry("Gillette Stadium", "gillette"),
+            Map.entry("BC Place", "bcplace"),
+            Map.entry("Estadio BBVA", "bbva"),
+            Map.entry("Estadio Akron", "akron"),
+            Map.entry("BMO Field", "bmo"));
+
+    private final TeamRepository teamRepository;
+    private final StadiumRepository stadiumRepository;
+    private final MatchRepository matchRepository;
+
     @Override
     public void run(String... args) throws Exception {
-
-        if (teamRepository.count() > 0) {
-            return;
+        Map<String, Team> teams = loadOrSeedTeams();
+        Map<String, Stadium> stadiums = loadOrSeedStadiums();
+        boolean needsFixtureSync = matchRepository.count() == 0
+                || matchRepository.findAll().stream().noneMatch(match -> match.getMatchNumber() != null);
+        if (needsFixtureSync) {
+            syncOfficialMatches(teams, stadiums);
         }
 
-        Map<String, Team> teams = seedTeams();
-        Map<String, Stadium> stadiums = seedStadiums();
-        seedMatches(teams, stadiums);
-
-        System.out.println("Seed cargado: " + teamRepository.count() + " equipos, "
+        System.out.println("Seed listo: " + teamRepository.count() + " equipos, "
                 + stadiumRepository.count() + " estadios, " + matchRepository.count() + " partidos.");
+    }
+
+    private Map<String, Team> loadOrSeedTeams() {
+        if (teamRepository.count() == 0) {
+            return seedTeams();
+        }
+        Map<String, Team> teams = new HashMap<>();
+        teamRepository.findAll().forEach(team -> teams.put(team.getCountry(), team));
+        return teams;
+    }
+
+    private Map<String, Stadium> loadOrSeedStadiums() {
+        if (stadiumRepository.count() == 0) {
+            return seedStadiums();
+        }
+        Map<String, Stadium> stadiums = new HashMap<>();
+        for (Stadium stadium : stadiumRepository.findAll()) {
+            String key = STADIUM_KEYS_BY_NAME.get(stadium.getName());
+            if (key != null) {
+                stadiums.put(key, stadium);
+            }
+        }
+        return stadiums;
     }
 
     // ---------- EQUIPOS (48) ----------
@@ -162,8 +206,6 @@ public class DataSeeder implements CommandLineRunner {
     private Map<String, Stadium> seedStadiums() {
         Map<String, Stadium> stadiums = new HashMap<>();
 
-        // Unico estadio con layout propio por ahora. El resto usa el generico
-        // hasta que tengan su SVG real (ver comentario en seedStadiums()).
         aztecaStadium(stadiums, "azteca", "Estadio Azteca", "Ciudad de Mexico", "Mexico", 80824);
 
         genericStadium(stadiums, "metlife", "MetLife Stadium", "East Rutherford", "Estados Unidos", 80663);
@@ -185,12 +227,6 @@ public class DataSeeder implements CommandLineRunner {
         return stadiums;
     }
 
-    /**
-     * Layout simple de 4 sectores para cualquier estadio que todavia no tenga
-     * su propio SVG en el front. El ultimo sector se queda con lo que sobra
-     * (no calcula su propio porcentaje), para que la suma de exacto la
-     * capacidad real en vez de perder butacas por redondeo.
-     */
     private void genericStadium(Map<String, Stadium> stadiums, String key, String name, String city,
             String country, int capacity) {
 
@@ -208,13 +244,6 @@ public class DataSeeder implements CommandLineRunner {
         saveStadium(stadiums, key, name, city, country, sectors, StadiumLayout.GENERIC);
     }
 
-    /**
-     * Layout real del Estadio Azteca, pensado 1 a 1 con el SVG del front:
-     * 4 lados (Norte/Sur son las cabeceras, mas chicas; Oeste/Este son las
-     * plateas laterales, mas grandes) x 3 niveles cada uno (Especial Bajo,
-     * cerca de la cancha; Palcos, VIP; Superior, el mas barato). Mismo truco
-     * de redondeo que el layout generico: el ultimo sector absorbe el resto.
-     */
     private void aztecaStadium(Map<String, Stadium> stadiums, String key, String name, String city,
             String country, int capacity) {
 
@@ -277,139 +306,96 @@ public class DataSeeder implements CommandLineRunner {
         return sector;
     }
 
-    // ---------- PARTIDOS (72) ----------
+    // ---------- FIXTURE Y RESULTADOS OFICIALES (104) ----------
 
-    private void seedMatches(Map<String, Team> teams, Map<String, Stadium> stadiums) {
-        List<Match> matches = new ArrayList<>();
-
-        // Fecha 1
-        add(matches, teams, stadiums, "Mexico", "Sudafrica", "azteca", 2026, 6, 11, 15, 0);
-        add(matches, teams, stadiums, "Corea del Sur", "Chequia", "akron", 2026, 6, 11, 21, 0);
-        add(matches, teams, stadiums, "Canada", "Bosnia y Herzegovina", "bmo", 2026, 6, 12, 15, 0);
-        add(matches, teams, stadiums, "Estados Unidos", "Paraguay", "sofi", 2026, 6, 12, 21, 0);
-        add(matches, teams, stadiums, "Australia", "Turquia", "bcplace", 2026, 6, 13, 0, 0);
-        add(matches, teams, stadiums, "Qatar", "Suiza", "levis", 2026, 6, 13, 15, 0);
-        add(matches, teams, stadiums, "Brasil", "Marruecos", "metlife", 2026, 6, 13, 18, 0);
-        add(matches, teams, stadiums, "Haiti", "Escocia", "gillette", 2026, 6, 13, 21, 0);
-        add(matches, teams, stadiums, "Alemania", "Curazao", "nrg", 2026, 6, 14, 13, 0);
-        add(matches, teams, stadiums, "Paises Bajos", "Japon", "att", 2026, 6, 14, 16, 0);
-        add(matches, teams, stadiums, "Costa de Marfil", "Ecuador", "lincoln", 2026, 6, 14, 19, 0);
-        add(matches, teams, stadiums, "Suecia", "Tunez", "bbva", 2026, 6, 14, 21, 0);
-        add(matches, teams, stadiums, "España", "Cabo Verde", "mercedes", 2026, 6, 15, 12, 0);
-        add(matches, teams, stadiums, "Belgica", "Egipto", "lumen", 2026, 6, 15, 15, 0);
-        add(matches, teams, stadiums, "Arabia Saudita", "Uruguay", "hardrock", 2026, 6, 15, 18, 0);
-        add(matches, teams, stadiums, "Iran", "Nueva Zelanda", "sofi", 2026, 6, 15, 21, 0);
-        add(matches, teams, stadiums, "Francia", "Senegal", "metlife", 2026, 6, 16, 15, 0);
-        add(matches, teams, stadiums, "Irak", "Noruega", "gillette", 2026, 6, 16, 18, 0);
-        add(matches, teams, stadiums, "Argentina", "Argelia", "arrowhead", 2026, 6, 16, 21, 0);
-        add(matches, teams, stadiums, "Austria", "Jordania", "levis", 2026, 6, 17, 0, 0);
-        add(matches, teams, stadiums, "Portugal", "Republica Democratica del Congo", "nrg", 2026, 6, 17, 13, 0);
-        add(matches, teams, stadiums, "Inglaterra", "Croacia", "att", 2026, 6, 17, 16, 0);
-        add(matches, teams, stadiums, "Ghana", "Panama", "bmo", 2026, 6, 17, 19, 0);
-        add(matches, teams, stadiums, "Uzbekistan", "Colombia", "azteca", 2026, 6, 17, 22, 0);
-
-        // Fecha 2
-        add(matches, teams, stadiums, "Chequia", "Sudafrica", "mercedes", 2026, 6, 18, 12, 0);
-        add(matches, teams, stadiums, "Suiza", "Bosnia y Herzegovina", "sofi", 2026, 6, 18, 15, 0);
-        add(matches, teams, stadiums, "Mexico", "Corea del Sur", "akron", 2026, 6, 18, 21, 0);
-        add(matches, teams, stadiums, "Canada", "Qatar", "bcplace", 2026, 6, 18, 21, 0);
-        add(matches, teams, stadiums, "Estados Unidos", "Australia", "lumen", 2026, 6, 19, 15, 0);
-        add(matches, teams, stadiums, "Escocia", "Marruecos", "gillette", 2026, 6, 19, 18, 0);
-        add(matches, teams, stadiums, "Brasil", "Haiti", "lincoln", 2026, 6, 19, 21, 0);
-        add(matches, teams, stadiums, "Turquia", "Paraguay", "levis", 2026, 6, 19, 21, 0);
-        add(matches, teams, stadiums, "Paises Bajos", "Suecia", "nrg", 2026, 6, 20, 13, 0);
-        add(matches, teams, stadiums, "Alemania", "Costa de Marfil", "bmo", 2026, 6, 20, 16, 0);
-        add(matches, teams, stadiums, "Ecuador", "Curazao", "arrowhead", 2026, 6, 20, 20, 0);
-        add(matches, teams, stadiums, "Tunez", "Japon", "bbva", 2026, 6, 21, 0, 0);
-        add(matches, teams, stadiums, "España", "Arabia Saudita", "mercedes", 2026, 6, 21, 12, 0);
-        add(matches, teams, stadiums, "Belgica", "Iran", "sofi", 2026, 6, 21, 15, 0);
-        add(matches, teams, stadiums, "Uruguay", "Cabo Verde", "hardrock", 2026, 6, 21, 18, 0);
-        add(matches, teams, stadiums, "Nueva Zelanda", "Egipto", "bcplace", 2026, 6, 21, 21, 0);
-        add(matches, teams, stadiums, "Argentina", "Austria", "att", 2026, 6, 22, 13, 0);
-        add(matches, teams, stadiums, "Francia", "Irak", "lincoln", 2026, 6, 22, 17, 0);
-        add(matches, teams, stadiums, "Noruega", "Senegal", "metlife", 2026, 6, 22, 20, 0);
-        add(matches, teams, stadiums, "Jordania", "Argelia", "levis", 2026, 6, 22, 23, 0);
-        add(matches, teams, stadiums, "Portugal", "Uzbekistan", "nrg", 2026, 6, 23, 13, 0);
-        add(matches, teams, stadiums, "Inglaterra", "Ghana", "gillette", 2026, 6, 23, 16, 0);
-        add(matches, teams, stadiums, "Panama", "Croacia", "bmo", 2026, 6, 23, 19, 0);
-        add(matches, teams, stadiums, "Colombia", "Republica Democratica del Congo", "akron", 2026, 6, 23, 22, 0);
-
-        // Fecha 3 (partidos simultaneos por grupo)
-        add(matches, teams, stadiums, "Bosnia y Herzegovina", "Qatar", "lumen", 2026, 6, 24, 15, 0);
-        add(matches, teams, stadiums, "Escocia", "Brasil", "hardrock", 2026, 6, 24, 18, 0);
-        add(matches, teams, stadiums, "Marruecos", "Haiti", "mercedes", 2026, 6, 24, 18, 0);
-        add(matches, teams, stadiums, "Chequia", "Mexico", "azteca", 2026, 6, 24, 21, 0);
-        add(matches, teams, stadiums, "Sudafrica", "Corea del Sur", "bbva", 2026, 6, 24, 21, 0);
-        add(matches, teams, stadiums, "Suiza", "Canada", "bcplace", 2026, 6, 24, 21, 0);
-        add(matches, teams, stadiums, "Ecuador", "Alemania", "metlife", 2026, 6, 25, 16, 0);
-        add(matches, teams, stadiums, "Curazao", "Costa de Marfil", "lincoln", 2026, 6, 25, 16, 0);
-        add(matches, teams, stadiums, "Japon", "Suecia", "att", 2026, 6, 25, 19, 0);
-        add(matches, teams, stadiums, "Tunez", "Paises Bajos", "arrowhead", 2026, 6, 25, 19, 0);
-        add(matches, teams, stadiums, "Turquia", "Estados Unidos", "sofi", 2026, 6, 25, 22, 0);
-        add(matches, teams, stadiums, "Paraguay", "Australia", "levis", 2026, 6, 25, 22, 0);
-        add(matches, teams, stadiums, "Noruega", "Francia", "gillette", 2026, 6, 26, 15, 0);
-        add(matches, teams, stadiums, "Senegal", "Irak", "bmo", 2026, 6, 26, 15, 0);
-        add(matches, teams, stadiums, "Cabo Verde", "Arabia Saudita", "nrg", 2026, 6, 26, 20, 0);
-        add(matches, teams, stadiums, "Uruguay", "España", "akron", 2026, 6, 26, 20, 0);
-        add(matches, teams, stadiums, "Egipto", "Iran", "lumen", 2026, 6, 26, 23, 0);
-        add(matches, teams, stadiums, "Nueva Zelanda", "Belgica", "bcplace", 2026, 6, 26, 23, 0);
-        add(matches, teams, stadiums, "Panama", "Inglaterra", "metlife", 2026, 6, 27, 17, 0);
-        add(matches, teams, stadiums, "Croacia", "Ghana", "lincoln", 2026, 6, 27, 17, 0);
-        add(matches, teams, stadiums, "Colombia", "Portugal", "hardrock", 2026, 6, 27, 19, 0);
-        add(matches, teams, stadiums, "Republica Democratica del Congo", "Uzbekistan", "mercedes", 2026, 6, 27, 19, 0);
-        add(matches, teams, stadiums, "Argelia", "Austria", "arrowhead", 2026, 6, 27, 22, 0);
-        add(matches, teams, stadiums, "Jordania", "Argentina", "att", 2026, 6, 27, 22, 0);
-
-        matchRepository.saveAll(matches);
-    }
-
-    private void add(List<Match> matches, Map<String, Team> teams, Map<String, Stadium> stadiums,
-            String local, String away, String stadiumKey,
-            int year, int month, int day, int hour, int minute) {
-
-        Stadium stadium = stadiums.get(stadiumKey);
-
-        Match match = new Match();
-        match.setStadiumId(stadium.getId());
-        match.setLocalTeamId(teams.get(local).getId());
-        match.setAwayTeamId(teams.get(away).getId());
-        match.setDate(LocalDateTime.of(year, month, day, hour, minute));
-        match.setStage(MatchStage.GROUP_STAGE);
-        match.setSectorsPrice(buildPrices(stadium));
-
-        matches.add(match);
-    }
-
-    /**
-     * El precio base se deriva de la capacidad del estadio (las sedes mas
-     * grandes reciben los partidos de mayor demanda). Recorre los sectores
-     * que tenga ese estadio en particular -sin asumir cuantos son ni que
-     * layout usa- y les aplica el multiplicador segun su nivel, para que
-     * sirva igual con el layout generico (4 sectores) que con el del Azteca
-     * (12) o cualquier layout custom que se agregue despues.
-     */
-    private List<MatchSector> buildPrices(Stadium stadium) {
-        int capacity = stadium.getSectors().stream().mapToInt(StadiumSector::getCapacity).sum();
-        BigDecimal base = BigDecimal.valueOf(120 + (capacity / 1000));
-
-        return stadium.getSectors().stream()
-                .map(sector -> new MatchSector(sector.getId(), base.multiply(priceMultiplier(sector))))
-                .toList();
-    }
-
-    /**
-     * VIP (palcos) siempre x6. Entre los sectores GENERAL, los que estan mas
-     * cerca de la cancha ("especial bajo" en el Azteca, "platea central" en
-     * el generico) valen x2; el resto (el nivel mas alto/barato) paga la base.
-     */
-    private BigDecimal priceMultiplier(StadiumSector sector) {
-        if (sector.getType() == SectorType.VIP) {
-            return BigDecimal.valueOf(6);
+    private void syncOfficialMatches(Map<String, Team> teams, Map<String, Stadium> stadiums) throws Exception {
+        ObjectMapper objectMapper = new ObjectMapper();
+        JsonNode root;
+        try (InputStream in = new ClassPathResource(FIXTURE_RESOURCE).getInputStream()) {
+            root = objectMapper.readTree(in);
         }
-        if (sector.getId().startsWith("especial-bajo") || sector.getId().equals(PLATEA_CENTRAL)) {
-            return BigDecimal.valueOf(2);
+        JsonNode fixtures = root.path("matches");
+
+        Map<String, Match> existingByPair = new HashMap<>();
+        for (Match existing : matchRepository.findAll()) {
+            boolean knockout = existing.getId() != null && existing.getId().startsWith("ko-");
+            if (!knockout && existing.getLocalTeamId() != null && existing.getAwayTeamId() != null) {
+                existingByPair.put(existing.getLocalTeamId() + "|" + existing.getAwayTeamId(), existing);
+            }
         }
-        return BigDecimal.ONE;
+
+        List<Match> toSave = new ArrayList<>();
+        for (JsonNode fixture : fixtures) {
+            int matchNumber = fixture.path("matchNumber").asInt();
+            Team localTeam = teams.get(fixture.path("home").asText());
+            Team awayTeam = teams.get(fixture.path("away").asText());
+            Stadium stadium = stadiums.get(fixture.path("stadium").asText());
+            if (localTeam == null || awayTeam == null || stadium == null) {
+                throw new IllegalStateException("Fixture oficial con equipo/estadio desconocido: " + fixture);
+            }
+
+            Match match;
+            if (matchNumber >= 73) {
+                String id = knockoutId(matchNumber);
+                match = matchRepository.findById(id).orElse(null);
+                if (match == null) {
+                    match = new Match();
+                    match.setId(id);
+                }
+            } else {
+                match = existingByPair.get(localTeam.getId() + "|" + awayTeam.getId());
+                if (match == null) {
+                    match = new Match();
+                }
+            }
+
+            match.setMatchNumber(matchNumber);
+            match.setStadiumId(stadium.getId());
+            match.setLocalTeamId(localTeam.getId());
+            match.setAwayTeamId(awayTeam.getId());
+            match.setDate(LocalDateTime.parse(fixture.path("date").asText()));
+            match.setStage(MatchStage.valueOf(fixture.path("stage").asText()));
+            match.setLocalScore(nullableInt(fixture, "localScore"));
+            match.setAwayScore(nullableInt(fixture, "awayScore"));
+            match.setLocalPenaltyScore(nullableInt(fixture, "localPenaltyScore"));
+            match.setAwayPenaltyScore(nullableInt(fixture, "awayPenaltyScore"));
+            if (match.getSalesEnabled() == null) {
+                match.setSalesEnabled(Boolean.TRUE);
+            }
+            match.setSectorsPrice(OfficialPriceTable.pricesFor(stadium, fixture.path("priceTable").asText()));
+
+            toSave.add(match);
+        }
+
+        if (!toSave.isEmpty()) {
+            matchRepository.saveAll(toSave);
+        }
     }
 
+    private Integer nullableInt(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        return value == null || value.isNull() ? null : value.asInt();
+    }
+
+    private String knockoutId(int matchNumber) {
+        if (matchNumber >= 73 && matchNumber <= 88) {
+            return String.format("ko-r32-%02d", matchNumber - 72);
+        }
+        if (matchNumber <= 96) {
+            return String.format("ko-r16-%02d", matchNumber - 88);
+        }
+        if (matchNumber <= 100) {
+            return String.format("ko-qf-%02d", matchNumber - 96);
+        }
+        if (matchNumber <= 102) {
+            return String.format("ko-sf-%02d", matchNumber - 100);
+        }
+        if (matchNumber == 103) {
+            return "ko-third-01";
+        }
+        if (matchNumber == 104) {
+            return "ko-final-01";
+        }
+        throw new IllegalArgumentException("Numero de partido FIFA fuera de rango: " + matchNumber);
+    }
 }

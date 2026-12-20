@@ -1,5 +1,6 @@
 package com.worldcupticket.ms_catalog.service.impl;
 
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -34,14 +35,24 @@ public class MatchServiceImpl implements MatchService {
 
     @Override
     public List<MatchDTO> getAllMatches() {
-        return matchRepository.findAll().stream().map(this::toDTO).toList();
+        return matchRepository.findAll().stream()
+                .sorted(Comparator
+                        .comparing(Match::getMatchNumber, Comparator.nullsLast(Integer::compareTo))
+                        .thenComparing(Match::getDate, Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(this::toDTO)
+                .toList();
     }
 
     @Override
     public List<MatchDTO> getMatchesByGroup(String group) {
         List<String> teamsIds = teamService.getTeamsByGroup(group).stream().map(TeamDTO::id).toList();
         List<Match> matches = matchRepository.findByLocalTeamIdInOrAwayTeamIdIn(teamsIds, teamsIds);
-        return matches.stream().map(this::toDTO).toList();
+        return matches.stream()
+                .sorted(Comparator
+                        .comparing(Match::getMatchNumber, Comparator.nullsLast(Integer::compareTo))
+                        .thenComparing(Match::getDate, Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(this::toDTO)
+                .toList();
     }
 
     @Override
@@ -146,7 +157,12 @@ public class MatchServiceImpl implements MatchService {
             this.getTeamDTO(match.getAwayTeamId()),
             match.getDate(),
             match.getStage(),
-            match.getSalesEnabled() == null ? Boolean.TRUE : match.getSalesEnabled()
+            match.getSalesEnabled() == null ? Boolean.TRUE : match.getSalesEnabled(),
+            match.getMatchNumber(),
+            match.getLocalScore(),
+            match.getAwayScore(),
+            match.getLocalPenaltyScore(),
+            match.getAwayPenaltyScore()
         );
     }
 }

@@ -40,6 +40,7 @@ public class Order {
     private LocalDateTime expiresAt;
     private Long paymentId;
     private Boolean refunded = Boolean.FALSE;
+    private Boolean refundPending = Boolean.FALSE;
     private LocalDateTime refundedAt;
 
     public Order(Long userId, String userEmail, List<OrderItem> items, Status status, BigDecimal price) {

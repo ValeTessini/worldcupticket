@@ -14,6 +14,8 @@ public record OrderResponseDTO(
     Status status,
     BigDecimal totalAmount,
     Boolean refunded,
+    Boolean refundPending,
+    Long paymentId,
     LocalDateTime expiresAt
 ) {
 
@@ -27,6 +29,8 @@ public record OrderResponseDTO(
             order.getStatus(),
             order.getPrice(),
             Boolean.TRUE.equals(order.getRefunded()),
+            Boolean.TRUE.equals(order.getRefundPending()),
+            order.getPaymentId(),
             order.getExpiresAt()
         );
     }

@@ -48,17 +48,19 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public AuthResponseDTO login(LoginRequestDTO request) {
+    public AuthResponseDTO login(LoginRequestDTO request, String clientIp) {
         String email = normalizeEmail(request.email());
-        loginAttemptService.checkAllowed(email);
+        loginAttemptService.checkAllowed(email, clientIp);
 
         User user = userRepository.findByEmail(email).orElse(null);
         if (user == null || !isPasswordValid(request.password(), user.getPassword())) {
-            loginAttemptService.onFailure(email);
+            loginAttemptService.onFailure(email, clientIp);
+            // Si este intento alcanzo el maximo, responde 429 en vez de 401.
+            loginAttemptService.checkAllowed(email, clientIp);
             throw new InvalidCredentialsException();
         }
 
-        loginAttemptService.onSuccess(email);
+        loginAttemptService.onSuccess(email, clientIp);
         return new AuthResponseDTO(jwtService.generateToken(user));
     }
 
